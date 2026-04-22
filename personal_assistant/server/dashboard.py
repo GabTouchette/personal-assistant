@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from personal_assistant.db.models import JobStatus, init_db
+from personal_assistant.db.models import JobStatus, User, get_session, init_db
 from personal_assistant.db.queries import (
     delete_job,
     get_all_jobs,
@@ -41,29 +41,50 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="Job Dashboard")
 
 # ── Start Telegram bot alongside dashboard ────────────────────────────────────
+_bot_app = None
 _bot_task = None
 
 @app.on_event("startup")
 async def _start_telegram_bot():
     """Launch the Telegram bot polling in a background task so inline buttons work."""
-    global _bot_task
+    global _bot_app, _bot_task
     from personal_assistant.config import settings
     if not settings.telegram_bot_token or not settings.telegram_chat_id:
         logger.info("Telegram not configured — skipping bot startup")
         return
     try:
         from personal_assistant.server.telegram_handler import build_bot_app
-        bot_app = build_bot_app()
+        _bot_app = build_bot_app()
         # Initialize the bot application
-        await bot_app.initialize()
-        await bot_app.start()
+        await _bot_app.initialize()
+        await _bot_app.start()
         # Start polling in a background task (non-blocking)
         _bot_task = asyncio.create_task(
-            bot_app.updater.start_polling(drop_pending_updates=True)
+            _bot_app.updater.start_polling(drop_pending_updates=True)
         )
         logger.info("Telegram bot polling started alongside dashboard")
     except Exception:
         logger.exception("Failed to start Telegram bot — buttons won't work")
+
+
+@app.on_event("shutdown")
+async def _stop_telegram_bot():
+    """Gracefully stop the Telegram bot updater to prevent Conflict errors on reload."""
+    global _bot_app, _bot_task
+    if _bot_app is None:
+        return
+    try:
+        await _bot_app.updater.stop()
+        await _bot_app.stop()
+        await _bot_app.shutdown()
+        logger.info("Telegram bot stopped cleanly")
+    except Exception:
+        logger.exception("Error stopping Telegram bot")
+    finally:
+        if _bot_task and not _bot_task.done():
+            _bot_task.cancel()
+        _bot_app = None
+        _bot_task = None
 
 _TEMPLATE_DIR = Path(__file__).parent.parent / "templates"
 templates = Jinja2Templates(directory=str(_TEMPLATE_DIR))
@@ -304,6 +325,22 @@ async def dashboard(request: Request):
 
     prefs = _load_prefs(user.id)
 
+    # Onboarding completion flags — backfill for users who had data before these cols existed
+    _s = get_session()
+    try:
+        _db_user = _s.query(User).filter_by(id=user.id).first()
+        _changed = False
+        if _db_user and prefs is not None and not _db_user.has_prefs_saved:
+            _db_user.has_prefs_saved = True; _changed = True
+        if _db_user and cv_files and not _db_user.has_cv_saved:
+            _db_user.has_cv_saved = True; _changed = True
+        if _changed:
+            _s.commit()
+        has_cv_saved = bool(_db_user and _db_user.has_cv_saved)
+        has_prefs_saved = bool(_db_user and _db_user.has_prefs_saved)
+    finally:
+        _s.close()
+
     # Connection status
     linkedin_connected = _is_linkedin_connected()
     telegram_connected = _is_telegram_connected(user)
@@ -328,6 +365,8 @@ async def dashboard(request: Request):
         "telegram_connected": telegram_connected,
         "gmail_connected": gmail_connected,
         "current_username": user.username,
+        "has_cv_saved": has_cv_saved,
+        "has_prefs_saved": has_prefs_saved,
     })
 
 
@@ -425,6 +464,14 @@ async def api_save_cv_source(filename: str, request: Request):
     data = await request.json()
     content = data.get("content", "")
     path.write_text(content, encoding="utf-8")
+    s = get_session()
+    try:
+        db_user = s.query(User).filter_by(id=request.state.user.id).first()
+        if db_user:
+            db_user.has_cv_saved = True
+            s.commit()
+    finally:
+        s.close()
     return {"ok": True}
 
 
@@ -543,7 +590,14 @@ async def api_save_preferences(request: Request):
 
     # Update keyword scorer weights from preference weights
     _apply_prefs_to_scorer(data)
-
+    s = get_session()
+    try:
+        db_user = s.query(User).filter_by(id=user.id).first()
+        if db_user:
+            db_user.has_prefs_saved = True
+            s.commit()
+    finally:
+        s.close()
     return {"ok": True}
 
 
@@ -595,13 +649,17 @@ def _is_linkedin_connected() -> bool:
 
 
 def _is_telegram_connected(user=None) -> bool:
-    """Check if Telegram is configured: bot token globally + chat_id for this user."""
+    """Check if Telegram is configured: bot token saved + chat_id for this user."""
     from personal_assistant.config import settings
-    if not settings.telegram_bot_token:
+    # Accept token from env OR from user's saved prefs file
+    has_token = bool(settings.telegram_bot_token)
+    if not has_token and user is not None:
+        prefs = _load_prefs(user.id) or {}
+        has_token = bool(prefs.get("telegram_bot_token"))
+    if not has_token:
         return False
     if user is not None:
         return bool(user.telegram_chat_id)
-    # Fallback: check global chat ID (legacy)
     return bool(settings.telegram_chat_id)
 
 
@@ -669,11 +727,22 @@ async def api_connect_telegram(request: Request):
     settings.telegram_bot_token = bot_token
     settings.telegram_chat_id = chat_id
 
+    # Persist chat_id to the User DB row so _is_telegram_connected() works after reload
+    user = request.state.user
+    set_user_telegram_chat_id(user.id, chat_id)
+
+    # Also merge token/chat_id into user's prefs JSON so they prefill on next modal open
+    prefs = _load_prefs(user.id) or {}
+    prefs["telegram_bot_token"] = bot_token
+    prefs["telegram_chat_id"] = chat_id
+    _save_prefs(prefs, user.id)
+
     # Test connection
     try:
         from telegram import Bot
         bot = Bot(token=bot_token)
         await bot.send_message(chat_id=int(chat_id), text="✅ Dashboard connected successfully!")
+        await bot.close()
         return {"ok": True, "message": "Connected — check your Telegram!"}
     except Exception as e:
         return JSONResponse({"ok": False, "message": f"Saved but test failed: {e}"}, status_code=500)
