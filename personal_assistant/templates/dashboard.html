@@ -6,306 +6,229 @@
 <title>Job Dashboard</title>
 <style>
   :root {
-    --bg: #0f1117; --bg2: #1a1d27; --bg3: #242834; --border: #2e3345;
-    --text: #e1e4ed; --text2: #8b90a0; --accent: #3b82f6; --green: #10b981;
-    --yellow: #f59e0b; --red: #ef4444; --purple: #8b5cf6; --cyan: #06b6d4;
-    --radius: 8px;
+    --bg:#0f1117; --bg2:#1a1d27; --bg3:#242834; --border:#2e3345;
+    --text:#e1e4ed; --text2:#8b90a0; --accent:#3b82f6; --green:#10b981;
+    --yellow:#f59e0b; --red:#ef4444; --purple:#8b5cf6; --cyan:#06b6d4;
+    --orange:#f97316; --radius:8px; --sidebar-w:320px;
   }
-  * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
-  a { color:var(--accent); text-decoration:none; }
-  a:hover { text-decoration:underline; }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;}
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
 
-  .navbar {
-    display:flex; gap:12px; padding:10px 20px; background:var(--bg2);
-    border-bottom:1px solid var(--border); align-items:center;
-  }
-  .navbar h1 { font-size:17px; font-weight:700; margin-right:16px; }
-  .nav-stats { display:flex; gap:16px; margin-right:auto; }
-  .nav-stat { text-align:center; }
-  .nav-stat-val { font-size:18px; font-weight:700; }
-  .nav-stat-lbl { font-size:10px; color:var(--text2); text-transform:uppercase; letter-spacing:.5px; }
-  .nav-btn {
-    padding:6px 14px; border-radius:var(--radius); border:1px solid var(--border);
-    background:var(--bg3); color:var(--text); font-size:12px; font-weight:600;
-    cursor:pointer; display:flex; align-items:center; gap:6px; white-space:nowrap;
-  }
-  .nav-btn:hover { border-color:var(--accent); background:var(--bg); }
+  /* Navbar */
+  .navbar{display:flex;gap:12px;padding:10px 20px;background:var(--bg2);border-bottom:1px solid var(--border);align-items:center;height:52px;flex-shrink:0;}
+  .navbar h1{font-size:17px;font-weight:700;margin-right:16px;}
+  .nav-stats{display:flex;gap:16px;margin-right:auto;}
+  .nav-stat{text-align:center;}
+  .nav-stat-val{font-size:18px;font-weight:700;}
+  .nav-stat-lbl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;}
+  .nav-btn{padding:6px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;}
+  .nav-btn:hover{border-color:var(--accent);background:var(--bg);}
 
-  .kanban { display:flex; gap:10px; padding:12px; overflow-x:auto; align-items:flex-start; max-height:78vh; min-height:420px; }
-  .column {
-    flex:0 0 240px; background:var(--bg2); border-radius:var(--radius);
-    border:1px solid var(--border); display:flex; flex-direction:column;
-    max-height:calc(78vh - 24px); min-height:120px;
-  }
-  .column-header {
-    padding:10px 12px; font-size:12px; font-weight:600; text-transform:uppercase;
-    letter-spacing:.5px; border-bottom:1px solid var(--border);
-    display:flex; justify-content:space-between; align-items:center; flex-shrink:0;
-  }
-  .column-count {
-    background:var(--bg3); padding:2px 7px; border-radius:10px;
-    font-size:11px; color:var(--text2);
-  }
-  .column-body { padding:6px; overflow-y:auto; flex:1; min-height:40px; }
-  .column-body.drag-over { background:rgba(59,130,246,.08); border-radius:var(--radius); }
+  /* CRM layout */
+  .crm-wrap{display:flex;height:calc(100vh - 52px);overflow:hidden;}
 
-  .card {
-    background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius);
-    padding:10px; margin-bottom:6px; cursor:grab; transition:border-color .15s,transform .1s;
-    position:relative;
-  }
-  .card:hover { border-color:var(--accent); transform:translateY(-1px); }
-  .card.dragging { opacity:.5; }
-  .card-score {
-    display:inline-block; font-size:10px; font-weight:700; padding:1px 5px;
-    border-radius:4px; margin-bottom:4px;
-  }
-  .score-high { background:rgba(16,185,129,.2); color:var(--green); }
-  .score-mid  { background:rgba(245,158,11,.2); color:var(--yellow); }
-  .score-low  { background:rgba(139,92,246,.2); color:var(--purple); }
-  .card-title { font-size:12px; font-weight:600; line-height:1.3; margin-bottom:3px; }
-  .card-company { font-size:11px; color:var(--text2); margin-bottom:3px; }
-  .card-meta { display:flex; gap:6px; font-size:10px; color:var(--text2); align-items:center; flex-wrap:wrap; }
-  .badge { display:inline-flex; align-items:center; gap:2px; padding:1px 5px; border-radius:4px; font-size:9px; font-weight:600; }
-  .badge-easy { background:rgba(16,185,129,.15); color:var(--green); }
-  .badge-remote { background:rgba(59,130,246,.15); color:var(--accent); }
-  .card-discard {
-    position:absolute; top:6px; right:6px; background:none; border:none;
-    color:var(--text2); cursor:pointer; font-size:14px; line-height:1;
-    opacity:0; transition:opacity .15s;
-  }
-  .card:hover .card-discard { opacity:1; }
-  .card-discard:hover { color:var(--red); }
+  /* Sidebar */
+  .sidebar{width:var(--sidebar-w);flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--bg2);overflow:hidden;}
+  .sidebar-top{padding:10px 10px 8px;border-bottom:1px solid var(--border);flex-shrink:0;}
+  .sidebar-search{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:6px 10px;margin-bottom:8px;}
+  .sidebar-search svg{width:13px;height:13px;color:var(--text2);flex-shrink:0;}
+  .sidebar-search input{flex:1;background:none;border:none;color:var(--text);font-size:12px;outline:none;}
+  .sidebar-search input::placeholder{color:var(--text2);}
+  .filter-tabs{display:flex;gap:3px;flex-wrap:wrap;}
+  .filter-tab{padding:3px 9px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap;}
+  .filter-tab:hover{border-color:var(--text2);color:var(--text);}
+  .filter-tab.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .sidebar-list{flex:1;overflow-y:auto;padding:6px;}
+  .sidebar-empty{text-align:center;color:var(--text2);padding:32px 16px;font-size:12px;}
 
-  .bottom-section { padding:0 12px 12px; border-top:1px solid var(--border); margin-top:4px; }
-  .bottom-header { display:flex; gap:10px; align-items:center; padding:10px 0; flex-wrap:wrap; }
-  .bottom-header h2 { font-size:14px; font-weight:600; }
-  .search-input {
-    background:var(--bg3); border:1px solid var(--border); color:var(--text);
-    padding:6px 10px; border-radius:var(--radius); font-size:12px; width:220px;
-  }
-  .search-input:focus { outline:none; border-color:var(--accent); }
-  .filter-btn {
-    padding:4px 10px; border-radius:var(--radius); border:1px solid var(--border);
-    background:var(--bg3); color:var(--text2); font-size:11px; cursor:pointer;
-  }
-  .filter-btn:hover, .filter-btn.active { border-color:var(--accent); color:var(--accent); }
-  .send-review-btn {
-    padding:8px 20px; border-radius:var(--radius); border:none;
-    background:var(--accent); color:#fff; font-size:13px; font-weight:700;
-    cursor:pointer; margin-left:auto;
-  }
-  .send-review-btn:hover { opacity:.85; }
-  .send-review-btn:disabled { opacity:.4; cursor:not-allowed; }
-  .delete-sel-btn {
-    padding:8px 16px; border-radius:var(--radius); border:1px solid var(--red);
-    background:transparent; color:var(--red); font-size:13px; font-weight:600;
-    cursor:pointer;
-  }
-  .delete-sel-btn:hover { background:rgba(239,68,68,.1); }
-  .delete-sel-btn:disabled { opacity:.4; cursor:not-allowed; }
-  .bottom-table { width:100%; border-collapse:collapse; font-size:12px; }
-  .bottom-table th {
-    text-align:left; padding:6px 10px; color:var(--text2); font-size:11px;
-    text-transform:uppercase; letter-spacing:.3px; border-bottom:1px solid var(--border);
-  }
-  .bottom-table td { padding:6px 10px; border-bottom:1px solid var(--border); }
-  .bottom-table tr:hover { background:var(--bg3); }
-  .bottom-table tr { cursor:pointer; }
-  .row-checkbox { width:16px; height:16px; accent-color:var(--accent); cursor:pointer; }
+  /* Job cards */
+  .jcard{padding:11px 12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg3);margin-bottom:5px;cursor:pointer;transition:border-color .15s,background .15s;}
+  .jcard:hover{border-color:var(--accent);background:rgba(59,130,246,.04);}
+  .jcard.active{border-color:var(--accent);background:rgba(59,130,246,.09);}
+  .jcard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px;}
+  .jcard-title{font-size:12px;font-weight:600;line-height:1.35;flex:1;}
+  .jcard-score{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;flex-shrink:0;}
+  .score-high{background:rgba(16,185,129,.2);color:var(--green);}
+  .score-mid{background:rgba(245,158,11,.2);color:var(--yellow);}
+  .score-low{background:rgba(139,92,246,.2);color:var(--purple);}
+  .jcard-company{font-size:11px;color:var(--text2);margin-bottom:5px;}
+  .jcard-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+  .status-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;background:rgba(255,255,255,.05);}
+  .status-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+  .jcard-date{font-size:10px;color:var(--text2);margin-left:auto;}
+  .jcard-msgs{font-size:10px;color:var(--text2);margin-top:4px;}
 
-  .panel-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:100; }
-  .panel-overlay.open { display:block; }
-  .panel {
-    position:fixed; top:0; right:0; width:540px; max-width:92vw; height:100vh;
-    background:var(--bg2); border-left:1px solid var(--border); z-index:101;
-    display:none; flex-direction:column; overflow:hidden;
-  }
-  .panel.open { display:flex; }
-  .panel-header {
-    padding:16px 20px; border-bottom:1px solid var(--border);
-    display:flex; justify-content:space-between; align-items:flex-start; flex-shrink:0;
-  }
-  .panel-close { background:none; border:none; color:var(--text2); font-size:22px; cursor:pointer; padding:4px; line-height:1; }
-  .panel-close:hover { color:var(--text); }
-  .panel-body { flex:1; overflow-y:auto; padding:20px; }
-  .detail-section { margin-bottom:18px; }
-  .detail-section h3 {
-    font-size:12px; font-weight:600; text-transform:uppercase;
-    letter-spacing:.5px; color:var(--text2); margin-bottom:8px;
-    padding-bottom:4px; border-bottom:1px solid var(--border);
-  }
-  .action-btn {
-    display:inline-flex; align-items:center; gap:8px; padding:10px 18px;
-    border-radius:var(--radius); font-size:13px; font-weight:600;
-    cursor:pointer; border:none; text-decoration:none; color:#fff;
-  }
-  .action-btn:hover { opacity:.9; text-decoration:none; }
-  .action-btn svg { width:18px; height:18px; }
-  .btn-linkedin { background:#0a66c2; }
-  .btn-cv { background:var(--green); }
-  .btn-review { background:var(--accent); }
-  .status-form { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .status-form select, .status-form input {
-    background:var(--bg3); border:1px solid var(--border); color:var(--text);
-    padding:6px 10px; border-radius:var(--radius); font-size:13px;
-  }
-  .status-form select:focus, .status-form input:focus { outline:none; border-color:var(--accent); }
-  .btn { padding:6px 14px; border-radius:var(--radius); border:1px solid var(--border); background:var(--accent); color:#fff; font-size:13px; font-weight:600; cursor:pointer; }
-  .btn:hover { opacity:.85; }
-  .btn-sm { padding:4px 10px; font-size:12px; }
-  .btn-outline { background:transparent; color:var(--text); }
-  .btn-outline:hover { background:var(--bg3); }
-  .timeline { padding-left:16px; border-left:2px solid var(--border); }
-  .timeline-item { position:relative; padding:0 0 14px 16px; font-size:13px; }
-  .timeline-item::before {
-    content:''; position:absolute; left:-21px; top:4px; width:8px; height:8px;
-    border-radius:50%; background:var(--accent); border:2px solid var(--bg2);
-  }
-  .timeline-item.active::before { background:var(--green); box-shadow:0 0 6px var(--green); }
-  .timeline-label { font-weight:600; }
-  .timeline-date { font-size:11px; color:var(--text2); }
-  .notes-area {
-    width:100%; min-height:60px; background:var(--bg3); border:1px solid var(--border);
-    color:var(--text); border-radius:var(--radius); padding:8px; font-size:13px;
-    font-family:inherit; resize:vertical;
-  }
-  .notes-area:focus { outline:none; border-color:var(--accent); }
-  .contact-card { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius); padding:10px; margin-bottom:8px; font-size:13px; }
-  .cover-email { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius); padding:12px; font-size:13px; white-space:pre-wrap; max-height:200px; overflow-y:auto; }
+  /* Detail pane */
+  .crm-detail{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+  .detail-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text2);gap:12px;}
+  .detail-empty svg{width:52px;height:52px;opacity:.25;}
+  .detail-empty p{font-size:14px;}
+  #detail-view{display:none;flex-direction:column;flex:1;overflow:hidden;}
+  #detail-view.open{display:flex;}
+  .detail-hdr{padding:18px 22px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0;}
+  .detail-title{font-size:19px;font-weight:700;margin-bottom:3px;}
+  .detail-meta{font-size:13px;color:var(--text2);margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .detail-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center;}
+  .action-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer;border:none;text-decoration:none;color:#fff;transition:opacity .15s;}
+  .action-btn:hover{opacity:.88;text-decoration:none;}
+  .action-btn svg{width:14px;height:14px;}
+  .btn-lk{background:#0a66c2;}
+  .btn-cv{background:var(--green);}
+  .btn-review{background:var(--accent);}
 
-  .modal-overlay {
-    display:none; position:fixed; inset:0; background:rgba(0,0,0,.6);
-    z-index:200; justify-content:center; align-items:center;
-  }
-  .modal-overlay.open { display:flex; }
-  .modal {
-    background:var(--bg2); border:1px solid var(--border); border-radius:12px;
-    width:660px; max-width:94vw; max-height:90vh; padding:0;
-    display:flex; flex-direction:column;
-  }
-  .modal-header { padding:20px 24px 12px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; border-bottom:1px solid var(--border); }
-  .modal-header h2 { font-size:18px; font-weight:700; }
-  .modal-body { padding:20px 24px; overflow-y:auto; flex:1; min-height:0; }
-  .modal-footer { padding:16px 24px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; flex-shrink:0; }
-  .form-group { margin-bottom:16px; }
-  .form-label { display:block; font-size:12px; font-weight:600; color:var(--text2); margin-bottom:4px; text-transform:uppercase; letter-spacing:.3px; }
-  .form-input {
-    width:100%; padding:8px 12px; background:var(--bg3); border:1px solid var(--border);
-    color:var(--text); border-radius:var(--radius); font-size:14px;
-  }
-  .form-input:focus { outline:none; border-color:var(--accent); }
-  .form-row { display:flex; gap:12px; }
-  .form-row .form-group { flex:1; }
-  .form-select {
-    width:100%; padding:8px 12px; background:var(--bg3); border:1px solid var(--border);
-    color:var(--text); border-radius:var(--radius); font-size:14px; appearance:auto;
-  }
-  .radar-container { display:flex; justify-content:center; padding:8px 0; }
-  .radar-container canvas { cursor:pointer; }
-  .steps { display:flex; gap:4px; justify-content:center; margin-bottom:16px; }
-  .step-dot { width:8px; height:8px; border-radius:50%; background:var(--border); }
-  .step-dot.active { background:var(--accent); }
-  .cv-dropdown { position:relative; }
-  .cv-menu {
-    display:none; position:absolute; top:100%; right:0; margin-top:4px;
-    background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius);
-    min-width:320px; max-height:400px; overflow-y:auto; z-index:50; box-shadow:0 8px 32px rgba(0,0,0,.4);
-  }
-  .cv-menu.open { display:block; }
-  .cv-menu a { display:block; padding:8px 12px; font-size:12px; border-bottom:1px solid var(--border); color:var(--text); text-decoration:none; }
-  .cv-menu a:hover { background:var(--bg3); }
-  .cv-editor-overlay {
-    display:none; position:fixed; inset:0; background:rgba(0,0,0,.6);
-    z-index:300; justify-content:center; align-items:center;
-  }
-  .cv-editor-overlay.open { display:flex; }
-  .cv-editor {
-    background:var(--bg2); border:1px solid var(--border); border-radius:12px;
-    width:900px; max-width:96vw; max-height:90vh; display:flex; flex-direction:column;
-  }
-  .cv-editor-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
-  .cv-editor-header h2 { font-size:16px; font-weight:700; }
-  .cv-editor-body { flex:1; overflow:hidden; padding:0; }
-  .cv-editor-body textarea {
-    width:100%; height:100%; min-height:500px; background:var(--bg); border:none;
-    color:var(--text); font-family:'SF Mono',Monaco,Menlo,monospace; font-size:13px;
-    padding:16px; resize:none; outline:none; line-height:1.5;
-  }
-  .cv-editor-footer { padding:12px 20px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; }
-  .cv-menu .cv-item { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-bottom:1px solid var(--border); }
-  .cv-menu .cv-item span { font-size:12px; }
-  .cv-menu .cv-edit-btn { background:none; border:1px solid var(--border); color:var(--text2); padding:2px 8px; border-radius:4px; font-size:11px; cursor:pointer; }
-  .cv-menu .cv-edit-btn:hover { border-color:var(--accent); color:var(--accent); }
+  /* Body split */
+  .detail-body{flex:1;display:flex;overflow:hidden;}
+  .tl-col{flex:1;padding:22px 26px;overflow-y:auto;min-width:0;}
+  .tl-col-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text2);margin-bottom:18px;}
+  .info-col{width:280px;flex-shrink:0;border-left:1px solid var(--border);overflow-y:auto;padding:20px 18px;}
 
-  /* Connect buttons */
-  .connect-card {
-    background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius);
-    padding:16px; margin-bottom:12px; display:flex; align-items:center; gap:14px;
-  }
-  .connect-card .icon { width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
-  .connect-card .icon svg { width:24px; height:24px; }
-  .connect-card .info { flex:1; }
-  .connect-card .info h4 { font-size:14px; font-weight:600; margin-bottom:2px; }
-  .connect-card .info p { font-size:12px; color:var(--text2); margin:0; }
-  .connect-btn {
-    padding:8px 16px; border-radius:var(--radius); border:none;
-    font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;
-  }
-  .connect-btn:hover { opacity:.85; }
-  .connect-btn.linkedin { background:#0a66c2; color:#fff; }
-  .connect-btn.telegram { background:#229ED9; color:#fff; }
-  .connect-btn.connected { background:rgba(16,185,129,.15); color:var(--green); cursor:default; }
-  .connect-btn.connected:hover { opacity:1; }
+  /* Timeline */
+  .tl{padding-left:18px;border-left:2px solid var(--border);}
+  .tl-item{position:relative;padding:0 0 18px 18px;}
+  .tl-item:last-child{padding-bottom:0;}
+  .tl-item::before{content:'';position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--bg3);border:2px solid var(--border);}
+  .tl-item.tl-ev::before{background:var(--accent);border-color:var(--accent);}
+  .tl-item.tl-ok::before{background:var(--green);border-color:var(--green);box-shadow:0 0 7px var(--green);}
+  .tl-item.tl-wait::before{background:var(--yellow);border-color:var(--yellow);}
+  .tl-item.tl-msg::before{background:var(--bg2);border-color:var(--border);}
+  .tl-date{font-size:11px;color:var(--text2);margin-bottom:3px;}
+  .tl-label{font-size:13px;font-weight:600;margin-bottom:3px;}
+  .tl-sub{font-size:12px;color:var(--text2);line-height:1.5;}
 
-  /* Tag input */
-  .tag-wrap {
-    display:flex; flex-wrap:wrap; gap:4px; padding:6px 8px;
-    background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius);
-    min-height:38px; align-items:center; cursor:text;
-  }
-  .tag-wrap:focus-within { border-color:var(--accent); }
-  .tag {
-    display:inline-flex; align-items:center; gap:4px; padding:2px 8px;
-    background:rgba(59,130,246,.15); color:var(--accent); border-radius:4px;
-    font-size:12px; font-weight:600;
-  }
-  .tag .remove { cursor:pointer; font-size:14px; line-height:1; opacity:.7; }
-  .tag .remove:hover { opacity:1; }
-  .tag-input {
-    border:none; background:transparent; color:var(--text); font-size:13px;
-    outline:none; min-width:80px; flex:1;
-  }
+  /* Message leaf node */
+  .msg-node{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px;margin-top:6px;}
+  .msg-node-hdr{display:flex;align-items:center;gap:7px;margin-bottom:6px;flex-wrap:wrap;}
+  .msg-chan{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;text-transform:uppercase;padding:2px 7px;border-radius:4px;letter-spacing:.3px;}
+  .msg-chan.lk{background:rgba(10,102,194,.15);color:#4fa3ef;}
+  .msg-chan.em{background:rgba(234,67,53,.12);color:#ea6b5a;}
+  .msg-status-badge{padding:1px 7px;border-radius:4px;font-size:10px;font-weight:700;}
+  .msg-to{font-size:11px;color:var(--text2);margin-left:auto;}
+  .msg-subject{font-size:12px;font-weight:600;margin-bottom:4px;}
+  .msg-body{font-size:12px;color:var(--text2);line-height:1.6;max-height:56px;overflow:hidden;position:relative;cursor:pointer;white-space:pre-wrap;}
+  .msg-body.expanded{max-height:none;}
+  .msg-body:not(.expanded)::after{content:'';position:absolute;bottom:0;left:0;right:0;height:22px;background:linear-gradient(transparent,var(--bg3));}
+  .msg-expand{font-size:11px;color:var(--accent);cursor:pointer;margin-top:3px;display:inline-block;}
 
-  /* Checkbox grid */
-  .checkbox-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-  .checkbox-item {
-    display:flex; align-items:center; gap:6px; padding:6px 10px;
-    background:var(--bg); border:1px solid var(--border); border-radius:var(--radius);
-    cursor:pointer; font-size:13px; transition:border-color .15s;
-  }
-  .checkbox-item:hover { border-color:var(--accent); }
-  .checkbox-item.checked { border-color:var(--accent); background:rgba(59,130,246,.08); }
-  .checkbox-item input { accent-color:var(--accent); }
+  /* Info sidebar */
+  .info-section{margin-bottom:18px;}
+  .info-h{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid var(--border);}
+  .status-form{display:flex;flex-direction:column;gap:7px;}
+  .status-form select,.status-form input{width:100%;padding:6px 10px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);font-size:12px;}
+  .status-form select:focus,.status-form input:focus{outline:none;border-color:var(--accent);}
+  .notes-area{width:100%;min-height:80px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);padding:8px;font-size:12px;font-family:inherit;resize:vertical;}
+  .notes-area:focus{outline:none;border-color:var(--accent);}
+  .tech-tag{background:var(--bg3);border:1px solid var(--border);padding:2px 7px;border-radius:4px;font-size:10px;display:inline-block;margin:2px;}
+  .contact-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .contact-avatar{width:30px;height:30px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;}
 
-  /* Radar weight labels */
-  .weight-labels { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:8px; }
-  .weight-chip {
-    display:inline-flex; align-items:center; gap:4px; padding:3px 8px;
-    background:var(--bg3); border:1px solid var(--border); border-radius:4px; font-size:11px;
-  }
-  .weight-chip .val { color:var(--accent); font-weight:700; }
+  /* Buttons */
+  .btn{padding:7px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer;}
+  .btn:hover{opacity:.85;}
+  .btn-sm{padding:4px 10px;font-size:12px;}
+  .btn-outline{background:transparent;color:var(--text);}
+  .btn-outline:hover{background:var(--bg3);}
 
-  ::-webkit-scrollbar { width:6px; }
-  ::-webkit-scrollbar-track { background:transparent; }
-  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+  /* Modals */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;justify-content:center;align-items:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--bg2);border:1px solid var(--border);border-radius:12px;width:660px;max-width:94vw;max-height:90vh;padding:0;display:flex;flex-direction:column;}
+  .modal-header{padding:20px 24px 12px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;border-bottom:1px solid var(--border);}
+  .modal-header h2{font-size:18px;font-weight:700;}
+  .modal-body{padding:20px 24px;overflow-y:auto;flex:1;min-height:0;}
+  .modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;flex-shrink:0;}
+  .panel-close{background:none;border:none;color:var(--text2);font-size:22px;cursor:pointer;padding:4px;line-height:1;}
+  .panel-close:hover{color:var(--text);}
+  .form-group{margin-bottom:16px;}
+  .form-label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px;}
+  .form-input{width:100%;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);font-size:14px;}
+  .form-input:focus{outline:none;border-color:var(--accent);}
+  .form-row{display:flex;gap:12px;}
+  .form-row .form-group{flex:1;}
+  .form-select{width:100%;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);font-size:14px;appearance:auto;}
+
+  /* Onboarding */
+  @keyframes onb-pulse-anim{0%{box-shadow:0 0 0 0 rgba(245,158,11,.55);}70%{box-shadow:0 0 0 7px rgba(245,158,11,0);}100%{box-shadow:0 0 0 0 rgba(245,158,11,0);}}
+  .onb-pulse{border-color:#f59e0b!important;animation:onb-pulse-anim 1.8s ease-in-out infinite;}
+  .onb-badge{position:absolute;top:-6px;right:-6px;width:16px;height:16px;background:#f59e0b;color:#000;border-radius:50%;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:1;line-height:1;}
+
+  /* CV Dropdown */
+  .cv-dropdown{position:relative;}
+  .cv-menu{display:none;position:absolute;top:100%;right:0;margin-top:4px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);min-width:320px;max-height:400px;overflow-y:auto;z-index:50;box-shadow:0 8px 32px rgba(0,0,0,.4);}
+  .cv-menu.open{display:block;}
+  .cv-menu .cv-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--border);}
+  .cv-menu .cv-item span{font-size:12px;}
+  .cv-menu .cv-edit-btn{background:none;border:1px solid var(--border);color:var(--text2);padding:2px 8px;border-radius:4px;font-size:11px;cursor:pointer;}
+  .cv-menu .cv-edit-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* CV editor */
+  .cv-editor-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:300;justify-content:center;align-items:center;}
+  .cv-editor-overlay.open{display:flex;}
+  .cv-editor{background:var(--bg2);border:1px solid var(--border);border-radius:12px;width:900px;max-width:96vw;max-height:90vh;display:flex;flex-direction:column;}
+  .cv-editor-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+  .cv-editor-header h2{font-size:16px;font-weight:700;}
+  .cv-editor-body{flex:1;overflow:hidden;}
+  .cv-editor-body textarea{width:100%;height:100%;min-height:500px;background:var(--bg);border:none;color:var(--text);font-family:'SF Mono',Monaco,Menlo,monospace;font-size:13px;padding:16px;resize:none;outline:none;line-height:1.5;}
+  .cv-editor-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;}
+
+  /* Telegram help */
+  #tg-help-modal{z-index:300;}
+  .mini-modal{background:var(--bg2);border:1px solid var(--border);border-radius:10px;width:340px;max-width:90vw;padding:0;display:flex;flex-direction:column;}
+  .mini-modal .modal-header{padding:14px 18px 10px;}
+  .mini-modal .modal-header h2{font-size:15px;}
+  .mini-modal .modal-body{padding:14px 18px;}
+  .tg-steps{list-style:none;counter-reset:steps;}
+  .tg-steps li{counter-increment:steps;display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;font-size:13px;line-height:1.55;}
+  .tg-steps li:last-child{margin-bottom:0;}
+  .tg-steps li::before{content:counter(steps);min-width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+  .tg-steps code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px;}
+  .info-icon-btn{background:none;border:none;cursor:pointer;color:var(--text2);font-size:14px;line-height:1;padding:0 0 0 5px;vertical-align:middle;transition:color .15s;}
+  .info-icon-btn:hover{color:var(--accent);}
+
+  /* Prefs modal */
+  .steps{display:flex;gap:4px;justify-content:center;margin-bottom:16px;}
+  .step-dot{width:8px;height:8px;border-radius:50%;background:var(--border);}
+  .step-dot.active{background:var(--accent);}
+  .radar-container{display:flex;justify-content:center;padding:8px 0;}
+  .radar-container canvas{cursor:pointer;}
+  .weight-labels{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px;}
+  .weight-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;}
+  .weight-chip .val{color:var(--accent);font-weight:700;}
+  .connect-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;display:flex;align-items:center;gap:14px;}
+  .connect-card .icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .connect-card .icon svg{width:24px;height:24px;}
+  .connect-card .info{flex:1;}
+  .connect-card .info h4{font-size:14px;font-weight:600;margin-bottom:2px;}
+  .connect-card .info p{font-size:12px;color:var(--text2);margin:0;}
+  .connect-btn{padding:8px 16px;border-radius:var(--radius);border:none;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  .connect-btn:hover{opacity:.85;}
+  .connect-btn.linkedin{background:#0a66c2;color:#fff;}
+  .connect-btn.telegram{background:#229ED9;color:#fff;}
+  .connect-btn.connected{background:rgba(16,185,129,.15);color:var(--green);cursor:default;}
+  .connect-btn.connected:hover{opacity:1;}
+  .tag-wrap{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);min-height:38px;align-items:center;cursor:text;}
+  .tag-wrap:focus-within{border-color:var(--accent);}
+  .tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;background:rgba(59,130,246,.15);color:var(--accent);border-radius:4px;font-size:12px;font-weight:600;}
+  .tag .remove{cursor:pointer;font-size:14px;line-height:1;opacity:.7;}
+  .tag .remove:hover{opacity:1;}
+  .tag-input{border:none;background:transparent;color:var(--text);font-size:13px;outline:none;min-width:80px;flex:1;}
+  .checkbox-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .checkbox-item{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;font-size:13px;transition:border-color .15s;}
+  .checkbox-item:hover{border-color:var(--accent);}
+  .checkbox-item.checked{border-color:var(--accent);background:rgba(59,130,246,.08);}
+  .checkbox-item input{accent-color:var(--accent);}
+
+  ::-webkit-scrollbar{width:5px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
 </style>
 </head>
 <body>
 
+<!-- NAVBAR -->
 <div class="navbar">
-  <h1>Job Dashboard</h1>
+  <h1>Job Agent</h1>
   <div class="nav-stats">
     <div class="nav-stat"><div class="nav-stat-val">{{ stats.total }}</div><div class="nav-stat-lbl">Total</div></div>
     <div class="nav-stat"><div class="nav-stat-val" style="color:var(--purple)">{{ stats.applied }}</div><div class="nav-stat-lbl">Applied</div></div>
@@ -313,13 +236,14 @@
     <div class="nav-stat"><div class="nav-stat-val" style="color:var(--green)">{{ stats.response_rate }}%</div><div class="nav-stat-lbl">Response</div></div>
   </div>
   <div class="cv-dropdown">
-    <button class="nav-btn" onclick="toggleCvMenu()">&#128196; My CVs ({{ cv_files|length }})</button>
+    <button class="nav-btn{% if not has_cv_saved %} onb-pulse{% endif %}" onclick="toggleCvMenu()">&#128196; My CVs ({{ cv_files|length }})</button>
+    {% if not has_cv_saved %}<span class="onb-badge">!</span>{% endif %}
     <div class="cv-menu" id="cv-menu">
       {% if cv_files %}
         {% for cv in cv_files %}
         <div class="cv-item">
           <span>{{ cv.name }}</span>
-          <button class="cv-edit-btn" onclick="event.stopPropagation();openCvEditor('{{ cv.filename }}','{{ cv.name }}')">&#9998; Edit Source</button>
+          <button class="cv-edit-btn" onclick="event.stopPropagation();openCvEditor('{{ cv.filename }}','{{ cv.name }}')">&#9998; Edit</button>
         </div>
         {% endfor %}
       {% else %}
@@ -327,108 +251,57 @@
       {% endif %}
     </div>
   </div>
-  <button class="nav-btn" onclick="openPrefsModal()">&#9881; Preferences</button>
+  <div style="position:relative;display:inline-flex">
+    <button class="nav-btn{% if not has_prefs_saved %} onb-pulse{% endif %}" onclick="openPrefsModal()">&#9881; Preferences</button>
+    {% if not has_prefs_saved %}<span class="onb-badge">!</span>{% endif %}
+  </div>
   <span style="margin-left:auto;font-size:11px;color:var(--text2)">{{ current_username }}</span>
-  <a href="/auth/logout" class="nav-btn" style="margin-left:8px;font-size:11px;color:var(--text2);text-decoration:none" title="Sign out">&#x1F6AA; Logout</a>
+  <a href="/auth/logout" class="nav-btn" style="margin-left:8px;font-size:11px;color:var(--text2);text-decoration:none">&#x1F6AA; Logout</a>
 </div>
 
-<div class="kanban" id="kanban">
-  {% for col in columns %}
-  <div class="column" data-column="{{ col.id }}" data-status="{{ col.primary_status }}">
-    <div class="column-header" style="border-top:3px solid {{ col.color }}">
-      {{ col.label }}
-      <span class="column-count">{{ col.jobs|length }}</span>
-    </div>
-    <div class="column-body" data-column="{{ col.id }}" data-status="{{ col.primary_status }}"
-         ondrop="dropCard(event)" ondragover="dragOver(event)" ondragleave="dragLeave(event)">
-      {% for job in col.jobs %}
-      <div class="card" draggable="true" ondragstart="dragStart(event)" data-job-id="{{ job.id }}"
-           onclick="openDetail({{ job.id }})">
-        <button class="card-discard" onclick="event.stopPropagation();discardJob({{ job.id }})" title="Discard">&#10005;</button>
-        <div class="card-score {% if job.relevance_score >= 70 %}score-high{% elif job.relevance_score >= 25 %}score-mid{% else %}score-low{% endif %}">
-          {{ job.relevance_score or 0 }}/100
-        </div>
-        <div class="card-title">{{ job.title }}</div>
-        <div class="card-company">{{ job.company }}</div>
-        <div class="card-meta">
-          {% if job.is_easy_apply %}<span class="badge badge-easy">&#9889; Easy</span>{% endif %}
-          {% if job.is_remote %}<span class="badge badge-remote">&#127968; Remote</span>{% endif %}
-          <span>{{ job.discovered_at.strftime('%b %d') if job.discovered_at else '' }}</span>
-        </div>
+<!-- CRM LAYOUT -->
+<div class="crm-wrap">
+  <div class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="sidebar-search" placeholder="Search jobs&hellip;" oninput="renderJobList()">
       </div>
-      {% endfor %}
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="all"       onclick="setFilter('all')">All</button>
+        <button class="filter-tab"        data-filter="pending"   onclick="setFilter('pending')">Pending</button>
+        <button class="filter-tab"        data-filter="applied"   onclick="setFilter('applied')">Applied</button>
+        <button class="filter-tab"        data-filter="interview" onclick="setFilter('interview')">Interview</button>
+        <button class="filter-tab"        data-filter="offer"     onclick="setFilter('offer')">Offer</button>
+        <button class="filter-tab"        data-filter="skipped"   onclick="setFilter('skipped')">Skipped</button>
+      </div>
+    </div>
+    <div class="sidebar-list" id="sidebar-list"></div>
+  </div>
+
+  <div class="crm-detail">
+    <div class="detail-empty" id="detail-empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <p>Select a job to view the full activity thread</p>
+    </div>
+    <div id="detail-view">
+      <div class="detail-hdr" id="detail-hdr"></div>
+      <div class="detail-body">
+        <div class="tl-col" id="tl-col"></div>
+        <div class="info-col" id="info-col"></div>
+      </div>
     </div>
   </div>
-  {% endfor %}
 </div>
 
-<div class="bottom-section">
-  <div class="bottom-header">
-    <h2>Skipped / Rejected / Other ({{ collapsed_jobs|length }})</h2>
-    <input class="search-input" type="text" id="bottom-search" placeholder="Search jobs..." oninput="filterBottom()">
-    <button class="filter-btn" id="sort-score" onclick="sortBottom('score')">Score &#8597;</button>
-    <button class="filter-btn" id="sort-date" onclick="sortBottom('date')">Date &#8597;</button>
-    <button class="send-review-btn" id="send-review-btn" onclick="sendToReview()" disabled>
-      &#128203; Send Selected to Review
-    </button>
-    <button class="delete-sel-btn" id="delete-sel-btn" onclick="deleteSelected()" disabled>
-      &#128465; Delete Selected
-    </button>
-  </div>
-  <table class="bottom-table" id="bottom-table">
-    <thead>
-      <tr>
-        <th style="width:30px"><input type="checkbox" class="row-checkbox" onchange="toggleAllChecks(this)"></th>
-        <th style="width:50px">Score</th>
-        <th>Title</th>
-        <th>Company</th>
-        <th style="width:100px">Status</th>
-        <th style="width:80px">Date</th>
-      </tr>
-    </thead>
-    <tbody id="bottom-tbody">
-      {% for job in collapsed_jobs %}
-      <tr data-job-id="{{ job.id }}"
-          data-score="{{ job.relevance_score or 0 }}"
-          data-date="{{ job.discovered_at.isoformat() if job.discovered_at else '' }}"
-          data-search="{{ job.title|lower }} {{ job.company|lower }}">
-        <td onclick="event.stopPropagation()"><input type="checkbox" class="row-checkbox job-check" data-job-id="{{ job.id }}" onchange="updateSendBtn()"></td>
-        <td>
-          <span class="card-score {% if (job.relevance_score or 0) >= 70 %}score-high{% elif (job.relevance_score or 0) >= 25 %}score-mid{% else %}score-low{% endif %}" style="font-size:10px">
-            {{ job.relevance_score or 0 }}
-          </span>
-        </td>
-        <td style="font-weight:600;cursor:pointer" onclick="openDetail({{ job.id }})">{{ job.title }}</td>
-        <td style="color:var(--text2)">{{ job.company }}</td>
-        <td style="color:var(--text2);font-size:11px">{{ (job.status.value if job.status else '')|replace('_',' ')|title }}</td>
-        <td style="color:var(--text2);font-size:11px">{{ job.discovered_at.strftime('%b %d') if job.discovered_at else '' }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-
-<div class="panel-overlay" id="panel-overlay" onclick="closeDetail()"></div>
-<div class="panel" id="detail-panel">
-  <div class="panel-header">
-    <div id="panel-header-content"></div>
-    <button class="panel-close" onclick="closeDetail()">&#10005;</button>
-  </div>
-  <div class="panel-body" id="panel-body">
-    <div style="text-align:center;color:var(--text2);padding:40px">Loading...</div>
-  </div>
-</div>
-
-<!-- CV Source Editor Modal -->
+<!-- CV Source Editor -->
 <div class="cv-editor-overlay" id="cv-editor-overlay" onclick="if(event.target===this)closeCvEditor()">
   <div class="cv-editor">
     <div class="cv-editor-header">
       <h2 id="cv-editor-title">Edit CV Source</h2>
       <button class="panel-close" onclick="closeCvEditor()">&#10005;</button>
     </div>
-    <div class="cv-editor-body">
-      <textarea id="cv-editor-textarea" spellcheck="false"></textarea>
-    </div>
+    <div class="cv-editor-body"><textarea id="cv-editor-textarea" spellcheck="false"></textarea></div>
     <div class="cv-editor-footer">
       <button class="btn btn-outline" onclick="closeCvEditor()">Cancel</button>
       <button class="btn" id="cv-save-btn" onclick="saveCvSource()" style="background:var(--green)">&#10003; Save</button>
@@ -436,6 +309,24 @@
   </div>
 </div>
 
+<!-- Telegram Help Modal -->
+<div class="modal-overlay" id="tg-help-modal" onclick="if(event.target===this)closeTgHelpModal()">
+  <div class="mini-modal">
+    <div class="modal-header">
+      <h2>How to connect Telegram</h2>
+      <button class="panel-close" onclick="closeTgHelpModal()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <ol class="tg-steps">
+        <li><span><strong>Bot Token</strong> &mdash; message <code>@BotFather</code>, send <code>/newbot</code>, follow prompts. Copy the token.</span></li>
+        <li><span><strong>Chat ID</strong> &mdash; message <code>@userinfobot</code>. It replies with your numeric ID.</span></li>
+        <li><span>Click <strong>Test &amp; Save</strong>, then send <code>/start</code> to your bot.</span></li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- Prefs Modal -->
 <div class="modal-overlay" id="prefs-modal" onclick="if(event.target===this)closePrefsModal()">
   <div class="modal">
     <div class="modal-header">
@@ -448,936 +339,595 @@
 </div>
 
 <script>
-var STATUS_LABELS = {{ status_labels | tojson }};
+var STATUS_LABELS   = {{ status_labels | tojson }};
 var COLUMN_STATUSES = {{ column_statuses | tojson }};
-var HAS_PREFS = {{ has_prefs | tojson }};
-var SAVED_PREFS = {{ prefs | tojson }};
+var HAS_PREFS       = {{ has_prefs | tojson }};
+var SAVED_PREFS     = {{ prefs | tojson }};
 var LINKEDIN_CONNECTED = {{ linkedin_connected | tojson }};
 var TELEGRAM_CONNECTED = {{ telegram_connected | tojson }};
-var GMAIL_CONNECTED = {{ gmail_connected | tojson }};
+var GMAIL_CONNECTED    = {{ gmail_connected | tojson }};
+var HAS_CV_SAVED    = {{ has_cv_saved | tojson }};
+var HAS_PREFS_SAVED = {{ has_prefs_saved | tojson }};
 
-// Collapsed statuses (jobs eligible for "send to review")
-var COLLAPSED = ['discovered','summarized','rejected','failed'];
+var ALL_JOBS = [
+{% for col in columns %}{% for job in col.jobs %}
+  {id:{{ job.id }},title:{{ job.title|tojson }},company:{{ job.company|tojson }},score:{{ job.relevance_score or 0 }},status:{{ (job.status.value if job.status else 'unknown')|tojson }},discovered_at:{{ (job.discovered_at.isoformat() if job.discovered_at else none)|tojson }},is_remote:{{ job.is_remote|tojson }},is_easy_apply:{{ job.is_easy_apply|tojson }},msg_count:0},
+{% endfor %}{% endfor %}
+{% for job in collapsed_jobs %}
+  {id:{{ job.id }},title:{{ job.title|tojson }},company:{{ job.company|tojson }},score:{{ job.relevance_score or 0 }},status:{{ (job.status.value if job.status else 'unknown')|tojson }},discovered_at:{{ (job.discovered_at.isoformat() if job.discovered_at else none)|tojson }},is_remote:{{ job.is_remote|tojson }},is_easy_apply:{{ job.is_easy_apply|tojson }},msg_count:0},
+{% endfor %}
+];
 
-function toggleCvMenu() { document.getElementById('cv-menu').classList.toggle('open'); }
-document.addEventListener('click', function(e) {
-  if (!e.target.closest('.cv-dropdown')) document.getElementById('cv-menu').classList.remove('open');
-});
+var STATUS_CFG = {
+  notified:           {label:'Pending Review',  color:'var(--accent)'},
+  approved:           {label:'In Progress',     color:'var(--yellow)'},
+  cv_generated:       {label:'CV Generated',    color:'var(--yellow)'},
+  cv_approved:        {label:'CV Ready',         color:'var(--yellow)'},
+  applied:            {label:'Applied',           color:'var(--purple)'},
+  networking_done:    {label:'Networking',        color:'var(--purple)'},
+  response_received:  {label:'Response \u2665',   color:'var(--cyan)'},
+  interview_scheduled:{label:'Interview \uD83D\uDCC5',color:'var(--green)'},
+  interview_done:     {label:'Interview Done',    color:'var(--green)'},
+  second_interview:   {label:'2nd Interview',     color:'var(--green)'},
+  offer:              {label:'Offer \uD83C\uDF89', color:'var(--orange)'},
+  hired:              {label:'Hired \uD83C\uDF89', color:'var(--orange)'},
+  denied:             {label:'Denied',             color:'var(--text2)'},
+  withdrawn:          {label:'Withdrawn',          color:'var(--text2)'},
+  discovered:         {label:'New',                color:'var(--text2)'},
+  summarized:         {label:'Evaluated',          color:'var(--text2)'},
+  rejected:           {label:'Skipped',            color:'var(--text2)'},
+  failed:             {label:'Failed',             color:'var(--red)'},
+};
 
-// ── CV Source Editor ──────────────────────────────────────
-var cvEditorFilename = '';
-async function openCvEditor(filename, label) {
-  document.getElementById('cv-menu').classList.remove('open');
-  cvEditorFilename = filename;
-  document.getElementById('cv-editor-title').textContent = 'Edit ' + label;
-  document.getElementById('cv-editor-textarea').value = 'Loading...';
-  document.getElementById('cv-editor-overlay').classList.add('open');
-  var r = await fetch('/api/cv-source/' + encodeURIComponent(filename));
-  if (r.ok) {
-    var d = await r.json();
-    document.getElementById('cv-editor-textarea').value = d.content;
-  } else {
-    document.getElementById('cv-editor-textarea').value = '# Error loading file';
-  }
+var FILTER_GROUPS = {
+  all:       null,
+  pending:   ['notified'],
+  applied:   ['approved','cv_generated','cv_approved','applied','networking_done','response_received'],
+  interview: ['interview_scheduled','interview_done','second_interview'],
+  offer:     ['offer','hired'],
+  skipped:   ['discovered','summarized','rejected','failed','denied','withdrawn'],
+};
+
+var currentFilter = 'all';
+var activeJobId = null;
+
+function esc(s){if(!s)return '';var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+function fmtDate(iso){if(!iso)return '';var d=new Date(iso);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+function fmtDT(iso){if(!iso)return '';var d=new Date(iso);return d.toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});}
+
+function setFilter(f){
+  currentFilter=f;
+  document.querySelectorAll('.filter-tab').forEach(function(t){t.classList.toggle('active',t.dataset.filter===f);});
+  renderJobList();
 }
-function closeCvEditor() { document.getElementById('cv-editor-overlay').classList.remove('open'); }
-async function saveCvSource() {
-  var btn = document.getElementById('cv-save-btn');
-  btn.disabled = true; btn.textContent = 'Saving...';
-  var content = document.getElementById('cv-editor-textarea').value;
-  var r = await fetch('/api/cv-source/' + encodeURIComponent(cvEditorFilename), {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({content: content})
+
+function renderJobList(){
+  var q=(document.getElementById('sidebar-search').value||'').toLowerCase();
+  var group=FILTER_GROUPS[currentFilter];
+  var filtered=ALL_JOBS.filter(function(j){
+    if(group&&group.indexOf(j.status)===-1)return false;
+    if(q&&(j.title+' '+j.company).toLowerCase().indexOf(q)===-1)return false;
+    return true;
   });
-  if (r.ok) { btn.textContent = '\u2713 Saved'; setTimeout(function(){ btn.disabled=false; btn.innerHTML='&#10003; Save'; }, 1500); }
-  else { btn.textContent = 'Error'; btn.disabled = false; }
-}
-
-// ── Panel ─────────────────────────────────────────────────
-var _currentDetailJobId = null;
-function openDetail(jobId) {
-  document.getElementById('panel-overlay').classList.add('open');
-  document.getElementById('detail-panel').classList.add('open');
-  document.getElementById('panel-body').innerHTML = '<div style="text-align:center;color:var(--text2);padding:40px">Loading...</div>';
-  loadJobDetail(jobId);
-}
-function closeDetail() {
-  // Auto-save notes before closing
-  var notesEl = document.getElementById('notes-area');
-  if (notesEl && _currentDetailJobId) {
-    fetch('/api/jobs/'+_currentDetailJobId+'/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({notes:notesEl.value})});
-  }
-  _currentDetailJobId = null;
-  document.getElementById('panel-overlay').classList.remove('open');
-  document.getElementById('detail-panel').classList.remove('open');
-}
-async function loadJobDetail(jobId) {
-  var r = await fetch('/api/jobs/' + jobId);
-  if (!r.ok) { document.getElementById('panel-body').innerHTML = '<p>Error loading job.</p>'; return; }
-  renderDetail(await r.json());
-}
-function esc(s) { if(!s) return ''; var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
-
-function renderDetail(job) {
-  var sc = (job.relevance_score||0)>=70?'score-high':(job.relevance_score||0)>=25?'score-mid':'score-low';
-  var isCollapsed = COLLAPSED.indexOf(job.status) !== -1;
-  var isPending = job.status === 'notified';
-  var hasPlan = job.tailored_cv_path || (job.contacts && job.contacts.length > 0);
-
-  _currentDetailJobId = job.id;
-
-  var headerHtml = '<div class="card-score ' + sc + '" style="margin-bottom:6px">' + (job.relevance_score||0) + '/100</div>'
-    + '<div style="font-size:16px;font-weight:700;margin-bottom:2px">' + esc(job.title) + '</div>'
-    + '<div style="font-size:14px;color:var(--text2);margin-bottom:10px">' + esc(job.company) + ' &middot; ' + esc(job.location||'N/A') + '</div>'
-    + '<div style="display:flex;gap:8px;flex-wrap:wrap">';
-  if (job.job_url) {
-    headerHtml += '<a href="' + esc(job.job_url) + '" target="_blank" class="action-btn btn-linkedin">'
-      + '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>'
-      + 'View on LinkedIn</a>';
-  }
-  if (job.tailored_cv_path) {
-    headerHtml += '<a href="/api/jobs/' + job.id + '/cv" target="_blank" class="action-btn btn-cv">'
-      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>'
-      + 'Download Tailored CV</a>';
-  }
-  // Action buttons based on status
-  if (isPending) {
-    headerHtml += '<button class="action-btn" style="background:var(--green)" onclick="event.preventDefault();runApplyPlan(' + job.id + ',this)">'
-      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
-      + 'Apply (Generate Plan)</button>';
-    headerHtml += '<button class="action-btn" style="background:var(--text2)" onclick="event.preventDefault();skipJob(' + job.id + ',this)">'
-      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>'
-      + 'Skip</button>';
-  }
-  if (isCollapsed) {
-    headerHtml += '<button class="action-btn btn-review" onclick="event.preventDefault();sendSingleToReview(' + job.id + ',this)">'
-      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>'
-      + 'Send to Review</button>';
-    headerHtml += '<button class="action-btn" style="background:var(--red)" onclick="event.preventDefault();permanentlyDeleteJob(' + job.id + ')">'
-      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
-      + 'Delete Permanently</button>';
-  }
-  headerHtml += '</div>';
-  document.getElementById('panel-header-content').innerHTML = headerHtml;
-
-  var html = '';
-
-  // Status + date (auto-defaults to today)
-  var todayStr = new Date().toISOString().slice(0,16);
-  var dateVal = job.interview_date ? job.interview_date.slice(0,16) : todayStr;
-  html += '<div class="detail-section">'
-    + '<h3>Update Status</h3>'
-    + '<div class="status-form">'
-    + '<select id="status-select" onchange="updateStatus(' + job.id + ')"><option value="">Current: ' + esc(STATUS_LABELS[job.status]||job.status) + '</option>';
-  COLUMN_STATUSES.forEach(function(c) {
-    html += '<option value="' + c.status + '"' + (c.status===job.status?' selected':'') + '>' + esc(c.label) + '</option>';
+  if(!filtered.length){document.getElementById('sidebar-list').innerHTML='<div class="sidebar-empty">No jobs found</div>';return;}
+  var html='';
+  filtered.forEach(function(j){
+    var sc=j.score>=70?'score-high':j.score>=25?'score-mid':'score-low';
+    var cfg=STATUS_CFG[j.status]||{label:j.status,color:'var(--text2)'};
+    var msgs=j.msg_count>0?'<div class="jcard-msgs">&#9993; '+j.msg_count+' message'+(j.msg_count>1?'s':'')+' sent</div>':'';
+    html+='<div class="jcard'+(activeJobId===j.id?' active':'')+'" onclick="openJob('+j.id+')" id="jcard-'+j.id+'">'
+      +'<div class="jcard-top"><div class="jcard-title">'+esc(j.title)+'</div><div class="jcard-score '+sc+'">'+j.score+'</div></div>'
+      +'<div class="jcard-company">'+esc(j.company)+'</div>'
+      +'<div class="jcard-meta">'
+      +'<span class="status-pill"><span class="status-dot" style="background:'+cfg.color+'"></span><span style="color:'+cfg.color+'">'+esc(cfg.label)+'</span></span>'
+      +(j.is_remote?'<span style="font-size:10px;color:var(--accent)">Remote</span>':'')
+      +'<span class="jcard-date">'+fmtDate(j.discovered_at)+'</span>'
+      +'</div>'+msgs+'</div>';
   });
-  html += '</select>'
-    + '<div style="position:relative;display:inline-flex;align-items:center"><input type="datetime-local" id="interview-date" value="' + esc(dateVal) + '" style="width:180px" onchange="updateStatus(' + job.id + ')"></div>'
-    + '</div></div>';
+  document.getElementById('sidebar-list').innerHTML=html;
+}
 
-  html += '<div class="detail-section"><h3>Timeline</h3><div class="timeline">';
-  var events = [];
-  if (job.discovered_at) events.push({label:'Discovered',date:job.discovered_at});
-  var so=['discovered','summarized','notified','approved','cv_generated','applied','networking_done','response_received','interview_scheduled','interview_done','second_interview','offer','hired'];
+async function openJob(jobId){
+  activeJobId=jobId;
+  document.querySelectorAll('.jcard').forEach(function(c){c.classList.remove('active');});
+  var card=document.getElementById('jcard-'+jobId);
+  if(card)card.classList.add('active');
+  document.getElementById('detail-empty').style.display='none';
+  var dv=document.getElementById('detail-view');
+  dv.classList.add('open');
+  document.getElementById('detail-hdr').innerHTML='<div style="color:var(--text2);font-size:13px;padding:4px 0">Loading&hellip;</div>';
+  document.getElementById('tl-col').innerHTML='';
+  document.getElementById('info-col').innerHTML='';
+  var r=await fetch('/api/jobs/'+jobId);
+  if(!r.ok){document.getElementById('detail-hdr').innerHTML='<p style="color:var(--red)">Error loading.</p>';return;}
+  var job=await r.json();
+  var ji=ALL_JOBS.findIndex(function(j){return j.id===jobId;});
+  if(ji!==-1){var mc=0;(job.contacts||[]).forEach(function(c){mc+=(c.messages||[]).length;});ALL_JOBS[ji].msg_count=mc;}
+  renderDetail(job);
+}
+
+function renderDetail(job){
+  var cfg=STATUS_CFG[job.status]||{label:job.status,color:'var(--text2)'};
+  var sc=(job.relevance_score||0)>=70?'score-high':(job.relevance_score||0)>=25?'score-mid':'score-low';
+  var isPending=job.status==='notified';
+  var isCollapsed=['discovered','summarized','rejected','failed'].indexOf(job.status)!==-1;
+
+  var hdr='<div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:10px">'
+    +'<div style="flex:1"><div class="detail-title">'+esc(job.title)+'</div>'
+    +'<div class="detail-meta">'+esc(job.company)
+    +(job.location?' &middot; '+esc(job.location):'')
+    +'<span class="status-pill"><span class="status-dot" style="background:'+cfg.color+'"></span><span style="color:'+cfg.color+'">'+esc(cfg.label)+'</span></span>'
+    +'</div></div>'
+    +'<div class="jcard-score '+sc+'" style="font-size:13px;padding:4px 10px;align-self:flex-start">'+(job.relevance_score||0)+'/100</div>'
+    +'</div>';
+
+  hdr+='<div class="detail-actions">';
+  if(job.job_url)hdr+='<a href="'+esc(job.job_url)+'" target="_blank" class="action-btn btn-lk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a>';
+  if(job.tailored_cv_path)hdr+='<a href="/api/jobs/'+job.id+'/cv" target="_blank" class="action-btn btn-cv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Download CV</a>';
+  if(isPending){
+    hdr+='<button class="action-btn" style="background:var(--green)" onclick="runApplyPlan('+job.id+',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Generate Plan</button>';
+    hdr+='<button class="action-btn" style="background:var(--text2)" onclick="skipJob('+job.id+',this)">Skip</button>';
+  }
+  if(isCollapsed)hdr+='<button class="action-btn btn-review" onclick="sendSingleToReview('+job.id+',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>Send to Review</button>';
+  hdr+='<button class="action-btn" style="background:var(--red)" onclick="permanentlyDeleteJob('+job.id+')">&#128465; Delete</button>';
+  hdr+='</div>';
+  document.getElementById('detail-hdr').innerHTML=hdr;
+  document.getElementById('tl-col').innerHTML=buildTimeline(job);
+  document.getElementById('info-col').innerHTML=buildInfoPanel(job);
+  var notesEl=document.getElementById('notes-area');
+  if(notesEl)notesEl.addEventListener('blur',function(){fetch('/api/jobs/'+job.id+'/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({notes:notesEl.value})});});
+}
+
+function buildTimeline(job){
+  var events=[];
+  var so=['discovered','summarized','notified','approved','cv_generated','cv_approved','applied','networking_done','response_received','interview_scheduled','interview_done','second_interview','offer','hired'];
   var ci=so.indexOf(job.status);
-  if(ci>=2) events.push({label:'Notified',date:job.discovered_at});
-  if(ci>=3) events.push({label:'Approved',date:null});
-  if(ci>=4) events.push({label:'CV Generated',date:null});
-  if(job.applied_at) events.push({label:'Applied',date:job.applied_at});
-  if(['response_received','interview_scheduled','interview_done','second_interview','offer','hired'].indexOf(job.status)!==-1)
-    events.push({label:STATUS_LABELS[job.status],date:job.interview_date});
-  if(job.status==='rejected') events.push({label:'Rejected',date:null});
-  if(job.status==='denied') events.push({label:'Denied',date:null});
-  events.forEach(function(ev,i){
-    var last=i===events.length-1;
-    var ds=ev.date?new Date(ev.date).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-    html+='<div class="timeline-item '+(last?'active':'')+'"><div class="timeline-label">'+esc(ev.label)+'</div>'+(ds?'<div class="timeline-date">'+ds+'</div>':'')+'</div>';
-  });
-  html+='</div></div>';
+  if(job.discovered_at)events.push({cls:'tl-ev',icon:'📋',label:'Discovered',date:job.discovered_at,sub:''});
+  if(job.summary){var ss=job.summary.length>140?job.summary.slice(0,140)+'…':job.summary;events.push({cls:'tl-ev',icon:'🔍',label:'AI Score Analysis',date:null,sub:ss});}
+  if(ci>=2)events.push({cls:'tl-ev',icon:'📨',label:'Sent to Telegram for review',date:null,sub:''});
+  if(ci>=3)events.push({cls:'tl-ev',icon:'✅',label:'Approved for application',date:null,sub:''});
+  if(ci>=4)events.push({cls:'tl-ev',icon:'📄',label:'CV tailored',date:null,sub:''});
+  if(job.applied_at)events.push({cls:'tl-ok',icon:'🚀',label:'Applied',date:job.applied_at,sub:''});
+  else if(ci>=6)events.push({cls:'tl-ok',icon:'🚀',label:'Applied',date:null,sub:''});
 
-  if(job.summary) html+='<div class="detail-section"><h3>Score Analysis</h3><div style="font-size:13px;color:var(--text2)">'+esc(job.summary)+'</div></div>';
-  if(job.cover_email) html+='<div class="detail-section"><h3>Cover Email</h3><div class="cover-email">'+esc(job.cover_email)+'</div></div>';
+  var msgs=[];
+  (job.contacts||[]).forEach(function(c){(c.messages||[]).forEach(function(m){msgs.push({c:c,m:m,sd:m.sent_at||''});});});
+  msgs.sort(function(a,b){return a.sd<b.sd?-1:a.sd>b.sd?1:0;});
+  msgs.forEach(function(x){events.push({type:'msg',c:x.c,m:x.m});});
+
+  if(['response_received','interview_scheduled','interview_done','second_interview','offer','hired','denied'].indexOf(job.status)!==-1){
+    var ico=job.status==='offer'||job.status==='hired'?'🎉':job.status==='denied'?'❌':'📅';
+    events.push({cls:'tl-ok',icon:ico,label:(STATUS_CFG[job.status]||{label:job.status}).label,date:job.interview_date,sub:''});
+  }
+  if(job.status==='rejected')events.push({cls:'tl-ev',icon:'⏭',label:'Skipped',date:null,sub:''});
+  if(['applied','networking_done','notified','approved','cv_generated'].indexOf(job.status)!==-1)
+    events.push({cls:'tl-wait',icon:'⏳',label:'Awaiting reply…',date:null,sub:''});
+
+  var html='<div class="tl-col-title">Activity Timeline</div><div class="tl">';
+  events.forEach(function(ev){
+    if(ev.type==='msg'){
+      var m=ev.m,c=ev.c;
+      var sc2=m.status==='sent'?'var(--green)':m.status==='replied'?'var(--cyan)':m.status==='drafted'?'var(--yellow)':'var(--text2)';
+      var cc=(m.channel||'').toLowerCase().indexOf('linkedin')!==-1?'lk':'em';
+      var ci2=cc==='lk'?'💼':'✉️';
+      var prev=m.body?m.body.slice(0,200)+(m.body.length>200?'…':''):'';
+      html+='<div class="tl-item tl-msg"><div class="tl-date">'+(m.sent_at?fmtDT(m.sent_at):'Draft')+'</div>'
+        +'<div class="msg-node"><div class="msg-node-hdr">'
+        +'<span class="msg-chan '+cc+'">'+ci2+' '+esc(m.channel||'Message')+'</span>'
+        +'<span class="msg-status-badge" style="background:'+sc2+'22;color:'+sc2+'">'+esc(m.status||'')+'</span>'
+        +'<span class="msg-to">&#8594; '+esc(c.name)+(c.role?' &middot; '+esc(c.role):'')+'</span>'
+        +'</div>'
+        +(m.subject?'<div class="msg-subject">'+esc(m.subject)+'</div>':'')
+        +(prev?'<div class="msg-body" id="mbody-'+m.id+'">'+esc(prev)+'</div><span class="msg-expand" onclick="toggleMsg('+m.id+')">Show more</span>':'')
+        +'</div></div>';
+    } else {
+      html+='<div class="tl-item '+(ev.cls||'tl-ev')+'">'
+        +(ev.date?'<div class="tl-date">'+fmtDT(ev.date)+'</div>':'')
+        +'<div class="tl-label">'+ev.icon+' '+esc(ev.label)+'</div>'
+        +(ev.sub?'<div class="tl-sub">'+esc(ev.sub)+'</div>':'')
+        +'</div>';
+    }
+  });
+  html+='</div>';
+  if(job.cover_email){
+    html+='<div style="margin-top:24px"><div class="tl-col-title">Cover Email</div>'
+      +'<div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px;font-size:12px;white-space:pre-wrap;max-height:220px;overflow-y:auto;color:var(--text2)">'+esc(job.cover_email)+'</div></div>';
+  }
+  return html;
+}
+
+function buildInfoPanel(job){
+  var today=new Date().toISOString().slice(0,16);
+  var dateVal=job.interview_date?job.interview_date.slice(0,16):today;
+  var html='';
+
+  html+='<div class="info-section"><div class="info-h">Update Status</div><div class="status-form">'
+    +'<select id="status-select" onchange="updateStatus('+job.id+')">'
+    +'<option value="">'+esc(STATUS_LABELS[job.status]||job.status)+'</option>';
+  COLUMN_STATUSES.forEach(function(c){html+='<option value="'+c.status+'"'+(c.status===job.status?' selected':'')+'>'+esc(c.label)+'</option>';});
+  html+='</select><input type="datetime-local" id="interview-date" value="'+esc(dateVal)+'" onchange="updateStatus('+job.id+')"></div></div>';
 
   if(job.contacts&&job.contacts.length>0){
-    html+='<div class="detail-section"><h3>Contacts &amp; Outreach ('+job.contacts.length+')</h3>';
+    html+='<div class="info-section"><div class="info-h">Contacts ('+job.contacts.length+')</div>';
     job.contacts.forEach(function(c){
-      html+='<div class="contact-card">';
-      html+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">';
-      html+='<div style="width:32px;height:32px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0">'+esc((c.name||'?').charAt(0).toUpperCase())+'</div>';
-      html+='<div><div style="font-weight:600">'+esc(c.name)+(c.role?' <span style="color:var(--text2);font-weight:normal;font-size:12px">&middot; '+esc(c.role)+'</span>':'')+'</div>';
-      if(c.title) html+='<div style="font-size:12px;color:var(--text2)">'+esc(c.title)+'</div>';
-      html+='</div></div>';
-      var links = [];
-      if(c.linkedin_url) links.push('<a href="'+esc(c.linkedin_url)+'" target="_blank" style="font-size:12px;display:inline-flex;align-items:center;gap:3px"><svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg> Profile</a>');
-      if(c.email) links.push('<span style="font-size:12px;color:var(--text2)">&#9993; '+esc(c.email)+'</span>');
-      if(links.length) html+='<div style="display:flex;gap:10px;margin-bottom:4px">'+links.join('')+'</div>';
-      if(c.messages) c.messages.forEach(function(m){
-        var sc2=m.status==='sent'?'var(--green)':m.status==='drafted'?'var(--yellow)':'var(--text2)';
-        html+='<div style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px">';
-        html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">';
-        html+='<span style="font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase">'+esc(m.channel||'message')+'</span>';
-        html+='<span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:600;background:'+sc2+'22;color:'+sc2+'">'+esc(m.status||'')+'</span>';
-        if(m.subject) html+='<span style="font-size:11px;color:var(--text)">'+esc(m.subject)+'</span>';
-        html+='</div>';
-        html+='<div style="padding:6px 8px;background:var(--bg);border-radius:4px;font-size:12px;color:var(--text2);white-space:pre-wrap;max-height:120px;overflow-y:auto">'+esc(m.body)+'</div>';
-        html+='</div>';
-      });
-      html+='</div>';
+      html+='<div class="contact-row">'
+        +'<div class="contact-avatar">'+esc((c.name||'?').charAt(0).toUpperCase())+'</div>'
+        +'<div style="min-width:0"><div style="font-size:12px;font-weight:600">'+esc(c.name)+'</div>'
+        +'<div style="font-size:10px;color:var(--text2)">'+esc(c.title||'')+(c.role?' · '+esc(c.role):'')+'</div>'
+        +(c.linkedin_url?'<a href="'+esc(c.linkedin_url)+'" target="_blank" style="font-size:10px">View profile</a>':'')
+        +(c.email?'<div style="font-size:10px;color:var(--text2)">'+esc(c.email)+'</div>':'')
+        +'</div></div>';
     });
     html+='</div>';
   }
 
-  html+='<div class="detail-section"><h3>Notes</h3><textarea class="notes-area" id="notes-area" placeholder="Add notes...">'+esc(job.user_notes||'')+'</textarea></div>';
+  if(job.salary_text||job.salary_min){
+    html+='<div class="info-section"><div class="info-h">Compensation</div>'
+      +'<div style="font-size:13px">'+esc(job.salary_text||(job.salary_min?'$'+job.salary_min.toLocaleString()+(job.salary_max?'–$'+job.salary_max.toLocaleString():'+'):''))+'</div></div>';
+  }
 
-  if(job.description) html+='<div class="detail-section"><h3 style="cursor:pointer" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display===\'none\'?\'block\':\'none\'">Job Description &#9654;</h3><div style="display:none;font-size:12px;color:var(--text2);white-space:pre-wrap;max-height:300px;overflow-y:auto">'+esc(job.description)+'</div></div>';
+  if(job.tech_stack){
+    var techs=[];try{techs=JSON.parse(job.tech_stack);}catch(e){}
+    if(techs.length){
+      html+='<div class="info-section"><div class="info-h">Tech Stack</div><div>';
+      techs.slice(0,14).forEach(function(t){html+='<span class="tech-tag">'+esc(t)+'</span>';});
+      html+='</div></div>';
+    }
+  }
 
-  document.getElementById('panel-body').innerHTML = html;
+  html+='<div class="info-section"><div class="info-h">Notes</div>'
+    +'<textarea class="notes-area" id="notes-area" placeholder="Add notes&hellip;">'+esc(job.user_notes||'')+'</textarea></div>';
+
+  if(job.description){
+    html+='<div class="info-section">'
+      +'<div class="info-h" style="cursor:pointer" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display===\'none\'?\'block\':\'none\'">Job Description &#9654;</div>'
+      +'<div style="display:none;font-size:11px;color:var(--text2);white-space:pre-wrap;max-height:260px;overflow-y:auto;margin-top:6px;line-height:1.55">'+esc(job.description)+'</div>'
+      +'</div>';
+  }
+  return html;
 }
 
-// ── API actions ────────────────────────────────────────────
-async function updateStatus(jobId) {
-  var s=document.getElementById('status-select').value; if(!s)return;
+function toggleMsg(id){
+  var el=document.getElementById('mbody-'+id);if(!el)return;
+  el.classList.toggle('expanded');
+  var btn=el.nextElementSibling;if(btn)btn.textContent=el.classList.contains('expanded')?'Show less':'Show more';
+}
+
+async function updateStatus(jobId){
+  var s=document.getElementById('status-select').value;if(!s)return;
   var d=document.getElementById('interview-date').value;
-  var body={status:s}; if(d)body.interview_date=d;
-  var r=await fetch('/api/jobs/'+jobId+'/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(r.ok) location.reload();
+  var body={status:s};if(d)body.interview_date=d;
+  await fetch('/api/jobs/'+jobId+'/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  var ji=ALL_JOBS.findIndex(function(j){return j.id===jobId;});
+  if(ji!==-1)ALL_JOBS[ji].status=s;
+  renderJobList();
 }
-async function saveNotes(jobId) {
-  await fetch('/api/jobs/'+jobId+'/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({notes:document.getElementById('notes-area').value})});
+async function runApplyPlan(jobId,btn){
+  btn.disabled=true;btn.textContent='Generating…';
+  try{var r=await fetch('/api/jobs/'+jobId+'/run-plan',{method:'POST'});var d=await r.json();if(d.ok){openJob(jobId);}else{btn.textContent=d.message||'Failed';btn.disabled=false;}}
+  catch(e){btn.textContent='Error';btn.disabled=false;}
 }
-
-async function runApplyPlan(jobId, btn) {
-  btn.disabled=true; btn.textContent='Generating plan...';
-  try {
-    var r = await fetch('/api/jobs/'+jobId+'/run-plan',{method:'POST'});
-    var d = await r.json();
-    if(d.ok) { location.reload(); }
-    else { btn.textContent=d.message||'Failed'; btn.disabled=false; }
-  } catch(e) { btn.textContent='Error'; btn.disabled=false; }
-}
-async function skipJob(jobId, btn) {
-  btn.disabled=true; btn.textContent='Skipping...';
+async function skipJob(jobId,btn){
+  btn.disabled=true;btn.textContent='Skipping…';
   await fetch('/api/jobs/'+jobId+'/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'rejected'})});
-  closeDetail();
-  location.reload();
+  var ji=ALL_JOBS.findIndex(function(j){return j.id===jobId;});if(ji!==-1)ALL_JOBS[ji].status='rejected';
+  activeJobId=null;document.getElementById('detail-view').classList.remove('open');document.getElementById('detail-empty').style.display='flex';
+  renderJobList();
 }
-
-async function sendSingleToReview(jobId, btn) {
-  btn.disabled = true; btn.textContent = 'Sending...';
+async function sendSingleToReview(jobId,btn){
+  btn.disabled=true;btn.textContent='Sending…';
   await fetch('/api/jobs/send-to-review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({job_ids:[jobId]})});
-  location.reload();
+  var ji=ALL_JOBS.findIndex(function(j){return j.id===jobId;});if(ji!==-1)ALL_JOBS[ji].status='notified';
+  renderJobList();openJob(jobId);
 }
-
-// ── Drag & drop ───────────────────────────────────────────
-var dragJobId = null;
-function dragStart(e) {
-  dragJobId = e.target.dataset.jobId;
-  e.target.classList.add('dragging');
-  e.dataTransfer.effectAllowed = 'move';
-}
-function dragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
-function dragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
-async function dropCard(e) {
-  e.preventDefault();
-  e.currentTarget.classList.remove('drag-over');
-  if (!dragJobId) return;
-  await fetch('/api/jobs/'+dragJobId+'/status', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({status: e.currentTarget.dataset.status})
-  });
-  location.reload();
-}
-document.addEventListener('dragend', function(){ document.querySelectorAll('.dragging').forEach(function(el){el.classList.remove('dragging');}); dragJobId=null; });
-
-async function discardJob(jobId) {
-  await fetch('/api/jobs/'+jobId+'/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'rejected'})});
-  location.reload();
-}
-
-// ── Bottom section ────────────────────────────────────────
-function filterBottom() {
-  var q = document.getElementById('bottom-search').value.toLowerCase();
-  document.querySelectorAll('#bottom-tbody tr').forEach(function(tr){ tr.style.display = tr.dataset.search.indexOf(q)!==-1?'':'none'; });
-}
-var sortState = {score:0, date:0};
-function sortBottom(field) {
-  sortState[field] = sortState[field]===1 ? -1 : 1;
-  var tbody = document.getElementById('bottom-tbody');
-  var rows = Array.from(tbody.querySelectorAll('tr'));
-  rows.sort(function(a,b){
-    var va,vb;
-    if(field==='score'){va=parseInt(a.dataset.score);vb=parseInt(b.dataset.score);}
-    else{va=a.dataset.date;vb=b.dataset.date;}
-    if(va<vb) return -1*sortState[field]; if(va>vb) return sortState[field]; return 0;
-  });
-  rows.forEach(function(r){tbody.appendChild(r);});
-  document.getElementById('sort-score').classList.toggle('active', field==='score');
-  document.getElementById('sort-date').classList.toggle('active', field==='date');
-}
-function toggleAllChecks(master) {
-  document.querySelectorAll('.job-check').forEach(function(cb){ if(cb.closest('tr').style.display!=='none') cb.checked=master.checked; });
-  updateSendBtn();
-}
-function updateSendBtn() {
-  var n = document.querySelectorAll('.job-check:checked').length;
-  var btn = document.getElementById('send-review-btn');
-  btn.disabled = n===0;
-  btn.textContent = n>0 ? 'Send ' + n + ' to Review' : 'Send Selected to Review';
-  var del = document.getElementById('delete-sel-btn');
-  del.disabled = n===0;
-  del.innerHTML = n>0 ? '&#128465; Delete ' + n + ' Selected' : '&#128465; Delete Selected';
-}
-async function sendToReview() {
-  var ids = Array.from(document.querySelectorAll('.job-check:checked')).map(function(cb){return parseInt(cb.dataset.jobId);});
-  if(!ids.length) return;
-  var btn = document.getElementById('send-review-btn');
-  btn.disabled=true; btn.textContent='Sending via Telegram...';
-  await fetch('/api/jobs/send-to-review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({job_ids:ids})});
-  location.reload();
-}
-
-async function deleteSelected() {
-  var ids = Array.from(document.querySelectorAll('.job-check:checked')).map(function(cb){return parseInt(cb.dataset.jobId);});
-  if(!ids.length) return;
-  if(!confirm('Permanently delete ' + ids.length + ' job(s)? This cannot be undone.')) return;
-  var btn = document.getElementById('delete-sel-btn');
-  btn.disabled=true; btn.textContent='Deleting...';
-  for(var i=0;i<ids.length;i++){
-    await fetch('/api/jobs/'+ids[i],{method:'DELETE'});
-  }
-  location.reload();
-}
-
-async function permanentlyDeleteJob(jobId) {
-  if(!confirm('Permanently delete this job? This cannot be undone.')) return;
+async function permanentlyDeleteJob(jobId){
+  if(!confirm('Permanently delete this job? This cannot be undone.'))return;
   await fetch('/api/jobs/'+jobId,{method:'DELETE'});
-  closeDetail();
-  location.reload();
+  ALL_JOBS=ALL_JOBS.filter(function(j){return j.id!==jobId;});
+  activeJobId=null;document.getElementById('detail-view').classList.remove('open');document.getElementById('detail-empty').style.display='flex';
+  renderJobList();
 }
 
-// ── Preferences Modal ─────────────────────────────────────
-var prefsStep = 0;
-var prefsData = {};
+/* CV editor */
+var cvEditorFilename='';
+function toggleCvMenu(){document.getElementById('cv-menu').classList.toggle('open');}
+document.addEventListener('click',function(e){if(!e.target.closest('.cv-dropdown'))document.getElementById('cv-menu').classList.remove('open');});
+async function openCvEditor(filename,label){
+  document.getElementById('cv-menu').classList.remove('open');cvEditorFilename=filename;
+  document.getElementById('cv-editor-title').textContent='Edit '+label;
+  document.getElementById('cv-editor-textarea').value='Loading…';
+  document.getElementById('cv-editor-overlay').classList.add('open');
+  var r=await fetch('/api/cv-source/'+encodeURIComponent(filename));
+  if(r.ok){var d=await r.json();document.getElementById('cv-editor-textarea').value=d.content;}
+  else{document.getElementById('cv-editor-textarea').value='# Error loading';}
+}
+function closeCvEditor(){document.getElementById('cv-editor-overlay').classList.remove('open');}
+async function saveCvSource(){
+  var btn=document.getElementById('cv-save-btn');btn.disabled=true;btn.textContent='Saving…';
+  var r=await fetch('/api/cv-source/'+encodeURIComponent(cvEditorFilename),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:document.getElementById('cv-editor-textarea').value})});
+  if(r.ok){btn.textContent='\u2713 Saved';setTimeout(function(){btn.disabled=false;btn.innerHTML='&#10003; Save';},1500);}
+  else{btn.textContent='Error';btn.disabled=false;}
+}
 
-var PREF_DIMENSIONS = [
-  {key:'skills_match', label:'Skills Match', dflt:70},
+/* Telegram help */
+function openTgHelpModal(){document.getElementById('tg-help-modal').classList.add('open');}
+function closeTgHelpModal(){document.getElementById('tg-help-modal').classList.remove('open');}
+
+/* Prefs modal */
+var prefsStep=0,prefsData={},prefsOnboarding=false;
+var PREF_DIMENSIONS=[
+  {key:'skills_match',   label:'Skills Match',  dflt:70},
   {key:'industry_match', label:'Industry Match', dflt:50},
-  {key:'seniority_fit', label:'Seniority Fit', dflt:60},
-  {key:'location_fit', label:'Location Fit', dflt:65},
-  {key:'compensation', label:'Compensation', dflt:40},
-  {key:'work_style', label:'Work Style', dflt:50}
+  {key:'seniority_fit',  label:'Seniority Fit',  dflt:60},
+  {key:'location_fit',   label:'Location Fit',   dflt:65},
+  {key:'compensation',   label:'Compensation',   dflt:40},
+  {key:'work_style',     label:'Work Style',     dflt:50}
 ];
+var DOMAIN_OPTIONS=['Healthcare','Fintech','AI / ML','SaaS','Gaming','E-commerce','EdTech','Cybersecurity','Logistics','Media','GovTech','Manufacturing','Construction','Consulting','Legal','Real Estate','Retail','Energy','Agriculture','Aerospace','Automotive','Biotech','Pharma','Hospitality','Insurance','Telecom','Non-Profit','Government'];
+function deepCopy(o){return JSON.parse(JSON.stringify(o));}
 
-var DOMAIN_OPTIONS = ['Healthcare','Fintech','AI / ML','SaaS','Gaming','E-commerce','EdTech','Cybersecurity','Logistics','Media','GovTech','Manufacturing','Construction','Consulting','Legal','Real Estate','Retail','Energy','Agriculture','Aerospace','Automotive','Biotech','Pharma','Hospitality','Insurance','Telecom','Non-Profit','Government'];
-
-function deepCopy(o) { return JSON.parse(JSON.stringify(o)); }
-
-function openPrefsModal() {
-  prefsStep = 0;
-  prefsData = deepCopy(SAVED_PREFS);
-  if(!prefsData.weights) {
-    prefsData.weights = {};
-    PREF_DIMENSIONS.forEach(function(d){prefsData.weights[d.key]=d.dflt;});
-  }
-  if(!prefsData.domains) prefsData.domains = [];
-  if(!prefsData.technologies) prefsData.technologies = [];
-  if(!prefsData.desired_titles) prefsData.desired_titles = [];
-  if(!prefsData.deal_breakers) prefsData.deal_breakers = [];
-  if(!prefsData.target_companies) prefsData.target_companies = [];
-  if(!prefsData.linkedin_connections) prefsData.linkedin_connections = [];
-  if(!prefsData.custom_domains) prefsData.custom_domains = [];
+function openPrefsModal(onboarding){
+  prefsOnboarding=!!onboarding;prefsStep=onboarding?-1:0;
+  prefsData=deepCopy(SAVED_PREFS);
+  if(!prefsData.weights){prefsData.weights={};PREF_DIMENSIONS.forEach(function(d){prefsData.weights[d.key]=d.dflt;});}
+  if(!prefsData.domains)prefsData.domains=[];
+  if(!prefsData.technologies)prefsData.technologies=[];
+  if(!prefsData.desired_titles)prefsData.desired_titles=[];
+  if(!prefsData.deal_breakers)prefsData.deal_breakers=[];
+  if(!prefsData.target_companies)prefsData.target_companies=[];
+  if(!prefsData.linkedin_connections)prefsData.linkedin_connections=[];
+  if(!prefsData.custom_domains)prefsData.custom_domains=[];
   renderPrefsStep();
   document.getElementById('prefs-modal').classList.add('open');
 }
-function closePrefsModal() { document.getElementById('prefs-modal').classList.remove('open'); }
+function closePrefsModal(){document.getElementById('prefs-modal').classList.remove('open');}
 
-function renderPrefsStep() {
-  var body = document.getElementById('prefs-body');
-  var footer = document.getElementById('prefs-footer');
-  var title = document.getElementById('prefs-title');
-  var dots = '<div class="steps">';
-  for(var i=0;i<4;i++) dots += '<div class="step-dot '+(i===prefsStep?'active':'')+'"></div>';
-  dots += '</div>';
+function renderPrefsStep(){
+  var body=document.getElementById('prefs-body');
+  var footer=document.getElementById('prefs-footer');
+  var title=document.getElementById('prefs-title');
+  var dots='<div class="steps">';for(var i=0;i<4;i++)dots+='<div class="step-dot'+(i===prefsStep?' active':'')+'"></div>';dots+='</div>';
 
-  if (prefsStep === 0) {
-    title.textContent = 'Connect Your Accounts';
-    var liStatus = LINKEDIN_CONNECTED;
-    var tgStatus = TELEGRAM_CONNECTED;
-    var gmStatus = GMAIL_CONNECTED;
-    body.innerHTML = dots
-      + '<p style="font-size:13px;color:var(--text2);margin-bottom:16px">Connect your accounts to enable job scraping, notifications, and email.</p>'
-      // LinkedIn
-      + '<div class="connect-card">'
-      + '<div class="icon" style="background:#0a66c2"><svg viewBox="0 0 24 24" fill="#fff"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></div>'
-      + '<div class="info"><h4>LinkedIn</h4><p>' + (liStatus ? 'Session cookies found &#8212; connected' : 'Opens a browser window to log in') + '</p></div>'
-      + '<button class="connect-btn '+(liStatus?'connected':'linkedin')+'" id="li-btn" '+(liStatus?'disabled':'')+' onclick="connectLinkedIn(this)">'
-      + (liStatus ? '&#10003; Connected' : 'Connect LinkedIn') + '</button>'
-      + '</div>'
-      // Telegram
-      + '<div class="connect-card">'
-      + '<div class="icon" style="background:#229ED9"><svg viewBox="0 0 24 24" fill="#fff"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></div>'
-      + '<div class="info"><h4>Telegram Bot</h4><p>' + (tgStatus ? 'Bot connected &#8212; notifications active' : 'Enter your bot token and chat ID') + '</p></div>'
-      + '<button class="connect-btn '+(tgStatus?'connected':'telegram')+'" id="tg-btn" onclick="toggleTelegramSetup()">'
-      + (tgStatus ? '&#10003; Connected' : 'Setup Telegram') + '</button>'
-      + '</div>'
-      + '<div id="tg-setup" style="display:none;margin-top:8px">'
-      + '<div class="form-group"><label class="form-label">Bot Token</label><input class="form-input" id="tg-token" placeholder="123456:ABC-DEF..." value="'+esc(prefsData.telegram_bot_token||'')+'"></div>'
-      + '<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="tg-chatid" placeholder="Your chat ID" value="'+esc(prefsData.telegram_chat_id||'')+'"></div>'
-      + '<button class="btn" onclick="connectTelegram(this)">Test &amp; Save</button>'
-      + '<span id="tg-msg" style="margin-left:8px;font-size:12px"></span>'
-      + '</div>'
-      // Gmail
-      + '<div class="connect-card">'
-      + '<div class="icon" style="background:#ea4335"><svg viewBox="0 0 24 24" fill="#fff"><path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z"/></svg></div>'
-      + '<div class="info"><h4>Gmail</h4><p>' + (gmStatus ? 'SMTP connected &#8212; ready to send' : 'App Password required (not regular password)') + '</p></div>'
-      + '<button class="connect-btn '+(gmStatus?'connected':'')+'" id="gm-btn" onclick="toggleGmailSetup()" style="'+(gmStatus?'':'background:#ea4335;color:#fff')+'">'
-      + (gmStatus ? '&#10003; Connected' : 'Setup Gmail') + '</button>'
-      + '</div>'
-      + '<div id="gm-setup" style="display:none;margin-top:8px">'
-      + '<div class="form-group"><label class="form-label">Gmail Address</label><input class="form-input" id="gm-address" type="email" placeholder="you@gmail.com" value="'+esc(prefsData.gmail_address||'')+'"></div>'
-      + '<div class="form-group"><label class="form-label">App Password</label><input class="form-input" id="gm-password" type="password" placeholder="xxxx xxxx xxxx xxxx" value="'+esc(prefsData.gmail_app_password||'')+'"></div>'
-      + '<div style="font-size:11px;color:var(--text2);margin-bottom:8px;line-height:1.5;background:var(--bg);padding:8px 10px;border-radius:4px">'
-      + '<b>How to get an App Password:</b><br>'
-      + '1. Go to <a href="https://myaccount.google.com/security" target="_blank">Google Account &rarr; Security</a><br>'
-      + '2. Enable <b>2-Step Verification</b> first (required)<br>'
-      + '3. Then go to <a href="https://myaccount.google.com/apppasswords" target="_blank">App passwords</a><br>'
-      + '4. Create one for &quot;Mail&quot; and paste the 16-char code above'
-      + '</div>'
-      + '<button class="btn" onclick="connectGmail(this)">Test &amp; Save</button>'
-      + '<span id="gm-msg" style="margin-left:8px;font-size:12px"></span>'
-      + '</div>';
-    footer.innerHTML = '<button class="btn btn-outline" onclick="closePrefsModal()">Cancel</button><button class="btn" onclick="nextPrefsStep()">Next &#8594;</button>';
+  if(prefsStep===-1){
+    title.textContent='Welcome \uD83D\uDC4B';
+    body.innerHTML='<div style="text-align:center;padding:8px 0 16px">'
+      +'<div style="font-size:40px;margin-bottom:14px">\uD83D\uDC4B</div>'
+      +'<h3 style="font-size:17px;font-weight:700;margin-bottom:8px">Welcome to your Job Agent</h3>'
+      +'<p style="font-size:13px;color:var(--text2);line-height:1.65;max-width:400px;margin:0 auto 20px">This assistant finds matching jobs on LinkedIn, scores them, tailors your CV, and notifies you via Telegram.</p>'
+      +'<div style="display:flex;flex-direction:column;gap:12px;max-width:320px;margin:0 auto;text-align:left">'
+      +'<div style="display:flex;align-items:center;gap:12px;font-size:13px"><span style="font-size:20px">\uD83D\uDCCE</span><span><b>Your CV</b> &mdash; paste your resume so we can tailor each application</span></div>'
+      +'<div style="display:flex;align-items:center;gap:12px;font-size:13px"><span style="font-size:20px">\uD83C\uDFAF</span><span><b>Preferences</b> &mdash; target roles, skills, and scoring weights</span></div>'
+      +'<div style="display:flex;align-items:center;gap:12px;font-size:13px"><span style="font-size:20px">\uD83D\uDD0C</span><span><b>Connections</b> &mdash; LinkedIn, Telegram, Gmail</span></div>'
+      +'</div></div>';
+    footer.innerHTML='<button class="btn btn-outline" onclick="closePrefsModal()">Skip for now</button><button class="btn" onclick="nextPrefsStep()">Get Started &#8594;</button>';
 
-  } else if (prefsStep === 1) {
-    title.textContent = 'Your CVs';
-    // Load CV files and display inline editors
-    var cvFilesJson = {{ cv_files | tojson }};
-    if (!prefsData._cvContents) prefsData._cvContents = {};
-    var cvHtml = dots
-      + '<p style="font-size:13px;color:var(--text2);margin-bottom:12px">Edit your source CVs below. These YAML files are used to tailor your CV for each job application.</p>';
-    if (cvFilesJson.length === 0) {
-      cvHtml += '<div style="padding:20px;text-align:center;color:var(--text2)">No source CV files found in <code>personal_assistant/cv/</code></div>';
-    } else {
-      cvFilesJson.forEach(function(cv, idx) {
-        cvHtml += '<div class="form-group" style="margin-bottom:12px">';
-        cvHtml += '<label class="form-label" style="display:flex;align-items:center;justify-content:space-between">';
-        cvHtml += '<span>'+esc(cv.name)+'</span>';
-        cvHtml += '<span style="font-weight:normal;text-transform:none;font-size:11px;color:var(--text2)">'+esc(cv.filename)+'</span>';
-        cvHtml += '</label>';
-        cvHtml += '<textarea id="cv-inline-'+idx+'" data-filename="'+esc(cv.filename)+'" spellcheck="false" style="width:100%;min-height:280px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:SFMono-Regular,Monaco,Menlo,monospace;font-size:12px;padding:10px;border-radius:var(--radius);resize:vertical;line-height:1.5">Loading...</textarea>';
-        cvHtml += '</div>';
-      });
-    }
-    body.innerHTML = cvHtml;
-    // Load each CV content
-    cvFilesJson.forEach(function(cv, idx) {
-      if (prefsData._cvContents[cv.filename]) {
-        document.getElementById('cv-inline-'+idx).value = prefsData._cvContents[cv.filename];
-      } else {
-        fetch('/api/cv-source/' + encodeURIComponent(cv.filename)).then(function(r){return r.json();}).then(function(d){
-          document.getElementById('cv-inline-'+idx).value = d.content || '# Error loading';
-          prefsData._cvContents[cv.filename] = d.content;
-        });
-      }
+  } else if(prefsStep===0){
+    title.textContent='Connect Your Accounts';
+    body.innerHTML=dots
+      +'<p style="font-size:13px;color:var(--text2);margin-bottom:16px">Connect your accounts to enable job scraping, notifications, and email.</p>'
+      +'<div class="connect-card"><div class="icon" style="background:#0a66c2"><svg viewBox="0 0 24 24" fill="#fff"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></div>'
+      +'<div class="info"><h4>LinkedIn</h4><p>'+(LINKEDIN_CONNECTED?'Session cookies found &mdash; connected':'Opens a browser window to log in')+'</p></div>'
+      +'<button class="connect-btn '+(LINKEDIN_CONNECTED?'connected':'linkedin')+'" id="li-btn" '+(LINKEDIN_CONNECTED?'disabled':'')+' onclick="connectLinkedIn(this)">'+(LINKEDIN_CONNECTED?'&#10003; Connected':'Connect LinkedIn')+'</button></div>'
+      +'<div class="connect-card"><div class="icon" style="background:#229ED9"><svg viewBox="0 0 24 24" fill="#fff"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></div>'
+      +'<div class="info"><h4>Telegram Bot</h4><p>'+(TELEGRAM_CONNECTED?'Bot connected &mdash; notifications active':'Enter your bot token and chat ID')+'</p></div>'
+      +'<button class="connect-btn '+(TELEGRAM_CONNECTED?'connected':'telegram')+'" id="tg-btn" onclick="toggleTelegramSetup()">'+(TELEGRAM_CONNECTED?'&#10003; Connected':'Setup Telegram')+'</button></div>'
+      +'<div id="tg-setup" style="display:none;margin-top:8px;margin-bottom:8px">'
+      +'<div class="form-group"><label class="form-label">Bot Token</label><input class="form-input" id="tg-token" placeholder="123456:ABC-DEF..." value="'+esc(prefsData.telegram_bot_token||'')+'"></div>'
+      +'<div class="form-group"><label class="form-label">Chat ID <button class="info-icon-btn" onclick="openTgHelpModal()">&#9432;</button></label><input class="form-input" id="tg-chatid" placeholder="Your chat ID" value="'+esc(prefsData.telegram_chat_id||'')+'"></div>'
+      +'<button class="btn" onclick="connectTelegram(this)">Test &amp; Save</button><span id="tg-msg" style="margin-left:8px;font-size:12px"></span></div>'
+      +'<div class="connect-card"><div class="icon" style="background:#ea4335"><svg viewBox="0 0 24 24" fill="#fff"><path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z"/></svg></div>'
+      +'<div class="info"><h4>Gmail</h4><p>'+(GMAIL_CONNECTED?'SMTP connected &mdash; ready to send':'App Password required')+'</p></div>'
+      +'<button class="connect-btn '+(GMAIL_CONNECTED?'connected':'')+'" id="gm-btn" onclick="toggleGmailSetup()" style="'+(GMAIL_CONNECTED?'':'background:#ea4335;color:#fff')+'">'+(GMAIL_CONNECTED?'&#10003; Connected':'Setup Gmail')+'</button></div>'
+      +'<div id="gm-setup" style="display:none;margin-top:8px;margin-bottom:8px">'
+      +'<div class="form-group"><label class="form-label">Gmail Address</label><input class="form-input" id="gm-address" type="email" placeholder="you@gmail.com" value="'+esc(prefsData.gmail_address||'')+'"></div>'
+      +'<div class="form-group"><label class="form-label">App Password</label><input class="form-input" id="gm-password" type="password" placeholder="xxxx xxxx xxxx xxxx" value="'+esc(prefsData.gmail_app_password||'')+'"></div>'
+      +'<div style="font-size:11px;color:var(--text2);margin-bottom:8px;line-height:1.5;background:var(--bg);padding:8px 10px;border-radius:4px"><b>How to:</b> Google Account &rarr; Security &rarr; 2-Step Verification &rarr; App passwords</div>'
+      +'<button class="btn" onclick="connectGmail(this)">Test &amp; Save</button><span id="gm-msg" style="margin-left:8px;font-size:12px"></span></div>';
+    footer.innerHTML='<button class="btn btn-outline" onclick="closePrefsModal()">Cancel</button><button class="btn" onclick="nextPrefsStep()">Next &#8594;</button>';
+
+  } else if(prefsStep===1){
+    title.textContent='Your CVs';
+    var cvFilesJson={{ cv_files|tojson }};
+    if(!prefsData._cvContents)prefsData._cvContents={};
+    var cvHtml=dots+'<p style="font-size:13px;color:var(--text2);margin-bottom:12px">Edit your source CVs below. These YAML files are tailored for each application.</p>';
+    if(!cvFilesJson.length){cvHtml+='<div style="padding:20px;text-align:center;color:var(--text2)">No source CV files found.</div>';}
+    else{cvFilesJson.forEach(function(cv,idx){cvHtml+='<div class="form-group"><label class="form-label" style="display:flex;align-items:center;justify-content:space-between"><span>'+esc(cv.name)+'</span><span style="font-weight:normal;text-transform:none;font-size:11px;color:var(--text2)">'+esc(cv.filename)+'</span></label><textarea id="cv-inline-'+idx+'" data-filename="'+esc(cv.filename)+'" spellcheck="false" style="width:100%;min-height:280px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:SFMono-Regular,Monaco,Menlo,monospace;font-size:12px;padding:10px;border-radius:var(--radius);resize:vertical;line-height:1.5">Loading...</textarea></div>';});}
+    body.innerHTML=cvHtml;
+    cvFilesJson.forEach(function(cv,idx){
+      if(prefsData._cvContents[cv.filename]){document.getElementById('cv-inline-'+idx).value=prefsData._cvContents[cv.filename];}
+      else{fetch('/api/cv-source/'+encodeURIComponent(cv.filename)).then(function(r){return r.json();}).then(function(d){var el=document.getElementById('cv-inline-'+idx);if(el){el.value=d.content||'# Error';prefsData._cvContents[cv.filename]=d.content;}});}
     });
-    footer.innerHTML = '<button class="btn btn-outline" onclick="prefsStep=0;renderPrefsStep();">&#8592; Back</button><button class="btn" onclick="nextPrefsStep()">Next &#8594;</button>';
+    footer.innerHTML='<button class="btn btn-outline" onclick="prefsStep=0;renderPrefsStep();">&#8592; Back</button><button class="btn" onclick="nextPrefsStep()">Next &#8594;</button>';
 
-  } else if (prefsStep === 2) {
-    title.textContent = 'Job Preferences';
+  } else if(prefsStep===2){
+    title.textContent='Job Preferences';
+    var hasSomePrefs=(prefsData.technologies&&prefsData.technologies.length>0)||(prefsData.desired_titles&&prefsData.desired_titles.length>0);
+    var prefillBanner='';
+    if(!hasSomePrefs)prefillBanner='<div id="prefill-banner" style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between"><span style="font-size:13px;color:var(--text2)">&#128196; Pre-fill these fields from your CV</span><button class="btn" onclick="prefillFromCv()" id="prefill-btn" style="font-size:12px;padding:6px 14px">Pre-fill from CV</button></div>';
+    var domArr=prefsData.domains||[];
+    var domHtml='<div class="checkbox-grid">';
+    DOMAIN_OPTIONS.forEach(function(d){var chk=domArr.indexOf(d)!==-1;domHtml+='<label class="checkbox-item'+(chk?' checked':'')+'" onclick="toggleCheckbox(this)"><input type="checkbox" '+(chk?'checked':'')+' value="'+d+'"> '+d+'</label>';});
+    domHtml+='</div>';
+    function makeTags(arr,rm){var h='';arr.forEach(function(t){h+='<span class="tag">'+esc(t)+'<span class="remove" onclick="removeTag(this,\''+rm+'\')">&times;</span></span>';});return h;}
+    body.innerHTML=dots+prefillBanner
+      +'<div class="form-group"><label class="form-label">Industries / Domains</label>'+domHtml
+      +'<div style="margin-top:8px"><label class="form-label" style="margin-bottom:4px">Other Domains <span style="font-weight:normal;text-transform:none">(type + Enter)</span></label>'
+      +'<div class="tag-wrap" id="customdom-tags" onclick="this.querySelector(\'input\').focus()">'+makeTags(prefsData.custom_domains||[],'customdoms')+'<input class="tag-input" id="customdom-input" placeholder="e.g. Marine Biology..." onkeydown="addTag(event,\'customdoms\')"></div></div></div>'
+      +'<div class="form-group"><label class="form-label">Desired Job Titles <span style="font-weight:normal;text-transform:none">(type + Enter)</span></label>'
+      +'<div class="tag-wrap" id="title-tags" onclick="this.querySelector(\'input\').focus()">'+makeTags(prefsData.desired_titles||[],'titles')+'<input class="tag-input" id="title-input" placeholder="e.g. Full Stack Developer..." onkeydown="addTag(event,\'titles\')"></div></div>'
+      +'<div class="form-group"><label class="form-label">Key Skills / Technologies <span style="font-weight:normal;text-transform:none">(type + Enter)</span></label>'
+      +'<div class="tag-wrap" id="tech-tags" onclick="this.querySelector(\'input\').focus()">'+makeTags(prefsData.technologies||[],'techs')+'<input class="tag-input" id="tech-input" placeholder="e.g. Flutter, Python..." onkeydown="addTag(event,\'techs\')"></div></div>'
+      +'<div class="form-group"><label class="form-label">Deal-breaker Keywords <span style="font-weight:normal;text-transform:none">(type + Enter)</span></label>'
+      +'<div class="tag-wrap" id="db-tags" onclick="this.querySelector(\'input\').focus()">'+(function(){var h='';(prefsData.deal_breakers||[]).forEach(function(t){h+='<span class="tag" style="background:rgba(239,68,68,.15);color:#ef4444">'+esc(t)+'<span class="remove" onclick="removeTag(this,\'dbreakers\')">&times;</span></span>';});return h;})()+'<input class="tag-input" id="db-input" placeholder="e.g. clearance required..." onkeydown="addTag(event,\'dbreakers\')"></div></div>'
+      +'<hr style="border:0;border-top:1px solid var(--border);margin:18px 0">'
+      +'<h3 style="font-size:14px;font-weight:600;margin-bottom:12px">&#128269; Search Sources</h3>'
+      +'<div class="form-group"><label class="form-label">Target Companies <span style="font-weight:normal;text-transform:none">(type + Enter)</span></label>'
+      +'<div class="tag-wrap" id="company-tags" onclick="this.querySelector(\'input\').focus()">'+(function(){var h='';(prefsData.target_companies||[]).forEach(function(t){h+='<span class="tag" style="background:rgba(34,197,94,.12);color:#22c55e">'+esc(t)+'<span class="remove" onclick="removeTag(this,\'companies\')">&times;</span></span>';});return h;})()+'<input class="tag-input" id="company-input" placeholder="e.g. Google, Shopify..." onkeydown="addTag(event,\'companies\')"></div></div>'
+      +'<div class="form-group"><label class="form-label">LinkedIn Connections <span style="font-weight:normal;text-transform:none">(profile URLs)</span></label>'
+      +'<div class="tag-wrap" id="conn-tags" onclick="this.querySelector(\'input\').focus()">'+(function(){var h='';(prefsData.linkedin_connections||[]).forEach(function(t){h+='<span class="tag" style="background:rgba(10,102,194,.12);color:#0a66c2">'+esc(t)+'<span class="remove" onclick="removeTag(this,\'connections\')">&times;</span></span>';});return h;})()+'<input class="tag-input" id="conn-input" placeholder="linkedin.com/in/john-doe..." onkeydown="addTag(event,\'connections\')"></div></div>'
+      +'<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer;margin-bottom:16px"><input type="checkbox" id="pref-conn-filter"'+(prefsData.prefer_connection_companies?' checked':'')+' style="accent-color:var(--accent)"> <span>Search with LinkedIn &ldquo;In Your Network&rdquo; filter</span></label>'
+      +'<hr style="border:0;border-top:1px solid var(--border);margin:18px 0">'
+      +'<div class="form-row"><div class="form-group"><label class="form-label">Company Size</label><select class="form-select" id="pref-size"><option value="any"'+(prefsData.company_size==="any"||!prefsData.company_size?" selected":"")+'>Any</option><option value="startup"'+(prefsData.company_size==="startup"?" selected":"")+'>Startup (&lt;50)</option><option value="pme"'+(prefsData.company_size==="pme"?" selected":"")+'>PME</option><option value="enterprise"'+(prefsData.company_size==="enterprise"?" selected":"")+'>Enterprise (500+)</option></select></div>'
+      +'<div class="form-group"><label class="form-label">Work Mode</label><select class="form-select" id="pref-remote"><option value="remote"'+(prefsData.work_mode==="remote"?" selected":"")+'>Remote</option><option value="hybrid"'+(prefsData.work_mode==="hybrid"?" selected":"")+'>Hybrid</option><option value="onsite"'+(prefsData.work_mode==="onsite"?" selected":"")+'>On-site</option><option value="any"'+(!prefsData.work_mode||prefsData.work_mode==="any"?" selected":"")+'>Any</option></select></div></div>'
+      +'<div class="form-row"><div class="form-group"><label class="form-label">Job Type</label><select class="form-select" id="pref-type"><option value="full_time"'+(prefsData.job_type==="full_time"||!prefsData.job_type?" selected":"")+'>Full Time</option><option value="contract"'+(prefsData.job_type==="contract"?" selected":"")+'>Contract</option><option value="freelance"'+(prefsData.job_type==="freelance"?" selected":"")+'>Freelance</option><option value="any"'+(prefsData.job_type==="any"?" selected":"")+'>Any</option></select></div>'
+      +'<div class="form-group"><label class="form-label">Language</label><select class="form-select" id="pref-lang"><option value="any"'+(!prefsData.language||prefsData.language==="any"?" selected":"")+'>Any</option><option value="english"'+(prefsData.language==="english"?" selected":"")+'>English</option><option value="french"'+(prefsData.language==="french"?" selected":"")+'>French</option><option value="bilingual"'+(prefsData.language==="bilingual"?" selected":"")+'>Bilingual</option></select></div></div>'
+      +'<div class="form-row"><div class="form-group"><label class="form-label">Home City</label><input class="form-input" id="pref-city" value="'+(prefsData.home_city||'Montreal')+'" placeholder="Montreal"></div>'
+      +'<div class="form-group"><label class="form-label">Max Exp Required</label><select class="form-select" id="pref-max-exp"><option value="2"'+(prefsData.max_experience_years==2?" selected":"")+'>2 yrs</option><option value="3"'+(!prefsData.max_experience_years||prefsData.max_experience_years==3?" selected":"")+'>3 yrs</option><option value="5"'+(prefsData.max_experience_years==5?" selected":"")+'>5 yrs</option><option value="7"'+(prefsData.max_experience_years==7?" selected":"")+'>7 yrs</option><option value="10"'+(prefsData.max_experience_years==10?" selected":"")+'>10+ yrs</option></select></div></div>'
+      +'<div class="form-row"><div class="form-group"><label class="form-label">Min Salary (CAD)</label><input class="form-input" id="pref-salary" type="number" value="'+(prefsData.salary||80000)+'" step="5000"></div>'
+      +'<div class="form-group"><label class="form-label">Years of Experience</label><input class="form-input" id="pref-yoe" type="number" value="'+(prefsData.years_experience||3)+'" min="0" max="30"></div></div>'
+      +'<div class="form-group"><label class="form-label">Extra Notes / Job Preferences</label><textarea class="form-input" id="pref-comments" style="min-height:70px;resize:vertical;font-family:inherit;font-size:13px" placeholder="e.g. Prefer startups with strong engineering culture&hellip;">'+esc(prefsData.extra_comments||'')+'</textarea></div>';
+    footer.innerHTML='<button class="btn btn-outline" onclick="prefsStep=1;renderPrefsStep();">&#8592; Back</button><button class="btn" onclick="nextPrefsStep()">Next &#8594;</button>';
 
-    // "Pre-fill from CV" banner (only if fields look empty)
-    var hasSomePrefs = (prefsData.technologies && prefsData.technologies.length > 0)
-                    || (prefsData.desired_titles && prefsData.desired_titles.length > 0);
-    var prefillBanner = '';
-    if (!hasSomePrefs) {
-      prefillBanner = '<div id="prefill-banner" style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">'
-        + '<span style="font-size:13px;color:var(--text2)">&#128196; We can pre-fill these fields from your CV</span>'
-        + '<button class="btn" onclick="prefillFromCv()" id="prefill-btn" style="font-size:12px;padding:6px 14px">Pre-fill from CV</button>'
-        + '</div>';
-    }
-
-    // Build domain checkboxes
-    var domArr = prefsData.domains || [];
-    var domHtml = '<div class="checkbox-grid">';
-    DOMAIN_OPTIONS.forEach(function(d){
-      var chk = domArr.indexOf(d)!==-1;
-      domHtml += '<label class="checkbox-item'+(chk?' checked':'')+'" onclick="toggleCheckbox(this)"><input type="checkbox" '+(chk?'checked':'')+' value="'+d+'"> '+d+'</label>';
-    });
-    domHtml += '</div>';
-
-    // Build tech tags
-    var techArr = prefsData.technologies || [];
-    var techTags = '';
-    techArr.forEach(function(t){ techTags += '<span class="tag">'+esc(t)+'<span class="remove" onclick="removeTag(this,\'techs\')">&times;</span></span>'; });
-
-    // Build desired job titles tags
-    var titlesArr = prefsData.desired_titles || [];
-    var titleTags = '';
-    titlesArr.forEach(function(t){ titleTags += '<span class="tag">'+esc(t)+'<span class="remove" onclick="removeTag(this,\'titles\')">&times;</span></span>'; });
-
-    // Build deal-breaker tags
-    var dbArr = prefsData.deal_breakers || [];
-    var dbTags = '';
-    dbArr.forEach(function(t){ dbTags += '<span class="tag" style="background:rgba(239,68,68,.15);color:#ef4444;border-color:rgba(239,68,68,.3)">'+esc(t)+'<span class="remove" onclick="removeTag(this,\'dbreakers\')">&times;</span></span>'; });
-
-    // Build custom domain tags (for domains not in the checkbox list)
-    var customDomArr = prefsData.custom_domains || [];
-    var customDomTags = '';
-    customDomArr.forEach(function(t){ customDomTags += '<span class="tag" style="background:rgba(168,85,247,.15);color:#a855f7;border-color:rgba(168,85,247,.3)">'+esc(t)+'<span class="remove" onclick="removeTag(this,\'customdoms\')">&times;</span></span>'; });
-
-    // Build target companies tags
-    var compArr = prefsData.target_companies || [];
-    var compTags = '';
-    compArr.forEach(function(t){ compTags += '<span class="tag" style="background:rgba(34,197,94,.12);color:#22c55e;border-color:rgba(34,197,94,.3)">'+esc(t)+'<span class="remove" onclick="removeTag(this,\'companies\')">&times;</span></span>'; });
-
-    // Build LinkedIn connections tags
-    var connArr = prefsData.linkedin_connections || [];
-    var connTags = '';
-    connArr.forEach(function(t){ connTags += '<span class="tag" style="background:rgba(10,102,194,.12);color:#0a66c2;border-color:rgba(10,102,194,.3)">'+esc(t)+'<span class="remove" onclick="removeTag(this,\'connections\')">&times;</span></span>'; });
-
-    body.innerHTML = dots
-      + prefillBanner
-      + '<div class="form-group"><label class="form-label">Industries / Domains <span style="font-weight:normal;text-transform:none">(select all that interest you)</span></label>' + domHtml
-      + '<div style="margin-top:8px"><label class="form-label" style="margin-bottom:4px">Other Domains <span style="font-weight:normal;text-transform:none">(type + Enter for domains not listed above)</span></label>'
-      + '<div class="tag-wrap" id="customdom-tags" onclick="this.querySelector(\'input\').focus()">' + customDomTags + '<input class="tag-input" id="customdom-input" placeholder="e.g. Marine Biology, Fashion, Mining..." onkeydown="addTag(event,\'customdoms\')"></div></div></div>'
-      + '<div class="form-group"><label class="form-label">Desired Job Titles <span style="font-weight:normal;text-transform:none">(also used as LinkedIn search keywords — type + Enter)</span></label>'
-      + '<div class="tag-wrap" id="title-tags" onclick="this.querySelector(\'input\').focus()">' + titleTags + '<input class="tag-input" id="title-input" placeholder="e.g. Full Stack Developer, Data Analyst, Nurse Practitioner..." onkeydown="addTag(event,\'titles\')"></div></div>'
-      + '<div class="form-group"><label class="form-label">Key Skills / Technologies <span style="font-weight:normal;text-transform:none">(type + Enter)</span></label>'
-      + '<div class="tag-wrap" id="tech-tags" onclick="this.querySelector(\'input\').focus()">' + techTags + '<input class="tag-input" id="tech-input" placeholder="e.g. Flutter, Python, Nursing, AutoCAD..." onkeydown="addTag(event,\'techs\')"></div></div>'
-      + '<div class="form-group"><label class="form-label">Deal-breaker Keywords <span style="font-weight:normal;text-transform:none">(jobs with these are penalized — type + Enter)</span></label>'
-      + '<div class="tag-wrap" id="db-tags" onclick="this.querySelector(\'input\').focus()">' + dbTags + '<input class="tag-input" id="db-input" placeholder="e.g. clearance required, PhD, COBOL..." onkeydown="addTag(event,\'dbreakers\')"></div></div>'
-      + '<hr style="border:0;border-top:1px solid var(--border);margin:20px 0">'
-      + '<h3 style="font-size:14px;font-weight:600;margin-bottom:12px">&#128269; Search Sources</h3>'
-      + '<div class="form-group"><label class="form-label">Target Companies <span style="font-weight:normal;text-transform:none">(scrape job pages of specific companies — type + Enter)</span></label>'
-      + '<div class="tag-wrap" id="company-tags" onclick="this.querySelector(\'input\').focus()">' + compTags + '<input class="tag-input" id="company-input" placeholder="e.g. Google, Desjardins, Shopify..." onkeydown="addTag(event,\'companies\')"></div></div>'
-      + '<div class="form-group"><label class="form-label">LinkedIn Connections <span style="font-weight:normal;text-transform:none">(profile URLs — scrape jobs at their companies — type + Enter)</span></label>'
-      + '<div class="tag-wrap" id="conn-tags" onclick="this.querySelector(\'input\').focus()">' + connTags + '<input class="tag-input" id="conn-input" placeholder="e.g. linkedin.com/in/john-doe..." onkeydown="addTag(event,\'connections\')"></div></div>'
-      + '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer;margin-bottom:16px"><input type="checkbox" id="pref-conn-filter"'+(prefsData.prefer_connection_companies?' checked':'')+' style="accent-color:var(--accent)"> <span>Also search with LinkedIn&#39;s &ldquo;In Your Network&rdquo; filter</span></label>'
-      + '<hr style="border:0;border-top:1px solid var(--border);margin:20px 0">'
-      + '<div class="form-row">'
-      + '<div class="form-group"><label class="form-label">Company Size</label><select class="form-select" id="pref-size">'
-      + '<option value="any"'+(prefsData.company_size==='any'||!prefsData.company_size?' selected':'')+'>Any</option>'
-      + '<option value="startup"'+(prefsData.company_size==='startup'?' selected':'')+'>Startup (&lt;50)</option>'
-      + '<option value="pme"'+(prefsData.company_size==='pme'?' selected':'')+'>PME / SMB (50-500)</option>'
-      + '<option value="enterprise"'+(prefsData.company_size==='enterprise'?' selected':'')+'>Enterprise (500+)</option>'
-      + '</select></div>'
-      + '<div class="form-group"><label class="form-label">Work Mode</label><select class="form-select" id="pref-remote">'
-      + '<option value="remote"'+(prefsData.work_mode==='remote'?' selected':'')+'>Remote</option>'
-      + '<option value="hybrid"'+(prefsData.work_mode==='hybrid'?' selected':'')+'>Hybrid</option>'
-      + '<option value="onsite"'+(prefsData.work_mode==='onsite'?' selected':'')+'>On-site</option>'
-      + '<option value="any"'+(!prefsData.work_mode||prefsData.work_mode==='any'?' selected':'')+'>Any</option>'
-      + '</select></div>'
-      + '</div>'
-      + '<div class="form-row">'
-      + '<div class="form-group"><label class="form-label">Job Type</label><select class="form-select" id="pref-type">'
-      + '<option value="full_time"'+(prefsData.job_type==='full_time'||!prefsData.job_type?' selected':'')+'>Full Time</option>'
-      + '<option value="contract"'+(prefsData.job_type==='contract'?' selected':'')+'>Contract</option>'
-      + '<option value="freelance"'+(prefsData.job_type==='freelance'?' selected':'')+'>Freelance</option>'
-      + '<option value="any"'+(prefsData.job_type==='any'?' selected':'')+'>Any</option>'
-      + '</select></div>'
-      + '<div class="form-group"><label class="form-label">Language Preference</label><select class="form-select" id="pref-lang">'
-      + '<option value="any"'+(!prefsData.language||prefsData.language==='any'?' selected':'')+'>Any</option>'
-      + '<option value="english"'+(prefsData.language==='english'?' selected':'')+'>English</option>'
-      + '<option value="french"'+(prefsData.language==='french'?' selected':'')+'>French</option>'
-      + '<option value="bilingual"'+(prefsData.language==='bilingual'?' selected':'')+'>Bilingual</option>'
-      + '</select></div>'
-      + '</div>'
-      + '<div class="form-row">'
-      + '<div class="form-group"><label class="form-label">Home City <span style="font-weight:normal;text-transform:none">(non-remote jobs outside penalized)</span></label><input class="form-input" id="pref-city" value="'+(prefsData.home_city||'Montreal')+'" placeholder="Montreal"></div>'
-      + '<div class="form-group"><label class="form-label">Max Experience Required</label><select class="form-select" id="pref-max-exp">'
-      + '<option value="2"'+(prefsData.max_experience_years==2?' selected':'')+'>2 years (junior)</option>'
-      + '<option value="3"'+(!prefsData.max_experience_years||prefsData.max_experience_years==3?' selected':'')+'>3 years</option>'
-      + '<option value="5"'+(prefsData.max_experience_years==5?' selected':'')+'>5 years (mid)</option>'
-      + '<option value="7"'+(prefsData.max_experience_years==7?' selected':'')+'>7 years</option>'
-      + '<option value="10"'+(prefsData.max_experience_years==10?' selected':'')+'>10+ years (senior)</option>'
-      + '</select></div>'
-      + '</div>'
-      + '<div class="form-row">'
-      + '<div class="form-group"><label class="form-label">Min. Salary (CAD)</label><input class="form-input" id="pref-salary" type="number" value="'+(prefsData.salary||80000)+'" step="5000"></div>'
-      + '<div class="form-group"><label class="form-label">Years of Experience</label><input class="form-input" id="pref-yoe" type="number" value="'+(prefsData.years_experience||3)+'" min="0" max="30"></div>'
-      + '</div>'
-      + '<div class="form-group"><label class="form-label">Extra Notes / Job Preferences <span style="font-weight:normal;text-transform:none">(anything specific the AI should know)</span></label>'
-      + '<textarea class="form-input" id="pref-comments" placeholder="e.g. I prefer startups with a strong engineering culture, avoid consulting firms, interested in health-tech..." style="min-height:80px;resize:vertical;font-family:inherit;font-size:13px">'+(esc(prefsData.extra_comments||''))+'</textarea></div>';
-    footer.innerHTML = '<button class="btn btn-outline" onclick="prefsStep=1;renderPrefsStep();">&#8592; Back</button><button class="btn" onclick="nextPrefsStep()">Next &#8594;</button>';
-
-  } else if (prefsStep === 3) {
-    title.textContent = 'Scoring Weights';
-    // Build weight labels
-    var w = prefsData.weights || {};
-    var labelsHtml = '<div class="weight-labels">';
-    PREF_DIMENSIONS.forEach(function(d) {
-      var val = w[d.key] || d.dflt;
-      labelsHtml += '<div class="weight-chip"><span>'+d.label+'</span> <span class="val" id="wv-'+d.key+'">'+val+'</span></div>';
-    });
-    labelsHtml += '</div>';
-
-    body.innerHTML = dots
-      + '<p style="font-size:13px;color:var(--text2);margin-bottom:8px">Drag the points to tell the scorer what matters most to you. Higher = stricter filtering on that dimension.</p>'
-      + '<div class="radar-container"><canvas id="radar-canvas" width="380" height="380"></canvas></div>'
-      + labelsHtml;
-    footer.innerHTML = '<button class="btn btn-outline" onclick="prefsStep=2;renderPrefsStep();">&#8592; Back</button><button class="btn" onclick="savePrefs()" style="background:var(--green)">&#10003; Save Preferences</button>';
-    setTimeout(function(){ drawRadar(); initRadarDrag(); }, 50);
+  } else if(prefsStep===3){
+    title.textContent='Scoring Weights';
+    var w=prefsData.weights||{};
+    var labelsHtml='<div class="weight-labels">';
+    PREF_DIMENSIONS.forEach(function(d){var val=w[d.key]||d.dflt;labelsHtml+='<div class="weight-chip"><span>'+d.label+'</span> <span class="val" id="wv-'+d.key+'">'+val+'</span></div>';});
+    labelsHtml+='</div>';
+    body.innerHTML=dots+'<p style="font-size:13px;color:var(--text2);margin-bottom:8px">Drag the points to adjust scoring weights. Higher = stricter on that dimension.</p>'
+      +'<div class="radar-container"><canvas id="radar-canvas" width="520" height="430" style="max-width:100%"></canvas></div>'+labelsHtml;
+    footer.innerHTML='<button class="btn btn-outline" onclick="prefsStep=2;renderPrefsStep();">&#8592; Back</button><button class="btn" onclick="savePrefs()" style="background:var(--green)">&#10003; Save Preferences</button>';
+    setTimeout(function(){drawRadar();initRadarDrag();},50);
   }
 }
 
-// ── Step 0 helpers: connect accounts ──────────────────────
-function toggleTelegramSetup() {
-  var el = document.getElementById('tg-setup');
-  el.style.display = el.style.display==='none'?'block':'none';
+function toggleTelegramSetup(){var el=document.getElementById('tg-setup');el.style.display=el.style.display==='none'?'block':'none';}
+function toggleGmailSetup(){var el=document.getElementById('gm-setup');el.style.display=el.style.display==='none'?'block':'none';}
+async function connectLinkedIn(btn){
+  btn.disabled=true;btn.textContent='Opening browser\u2026';
+  try{var r=await fetch('/api/connect/linkedin',{method:'POST'});var d=await r.json();if(d.ok){btn.className='connect-btn connected';btn.innerHTML='&#10003; Connected';LINKEDIN_CONNECTED=true;}else{btn.textContent=d.message||'Failed';btn.disabled=false;}}
+  catch(e){btn.textContent='Error';btn.disabled=false;}
 }
-function toggleGmailSetup() {
-  var el = document.getElementById('gm-setup');
-  el.style.display = el.style.display==='none'?'block':'none';
+async function connectTelegram(btn){
+  btn.disabled=true;btn.textContent='Testing\u2026';
+  var token=document.getElementById('tg-token').value.trim();var chatid=document.getElementById('tg-chatid').value.trim();var msg=document.getElementById('tg-msg');
+  try{
+    var r=await fetch('/api/connect/telegram',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot_token:token,chat_id:chatid})});var d=await r.json();
+    if(d.ok){msg.style.color='var(--green)';msg.innerHTML='&#10003; '+d.message;document.getElementById('tg-btn').className='connect-btn connected';document.getElementById('tg-btn').innerHTML='&#10003; Connected';TELEGRAM_CONNECTED=true;prefsData.telegram_bot_token=token;prefsData.telegram_chat_id=chatid;}
+    else{msg.style.color='var(--red)';msg.textContent=d.message;}
+  }catch(e){msg.style.color='var(--red)';msg.textContent='Connection error';}
+  btn.disabled=false;btn.textContent='Test & Save';
 }
-async function connectLinkedIn(btn) {
-  btn.disabled=true; btn.textContent='Opening browser...';
-  try {
-    var r = await fetch('/api/connect/linkedin',{method:'POST'});
-    var d = await r.json();
-    if(d.ok) { btn.className='connect-btn connected'; btn.textContent='&#10003; Connected'; LINKEDIN_CONNECTED=true; }
-    else { btn.textContent=d.message||'Failed'; btn.disabled=false; }
-  } catch(e) { btn.textContent='Error'; btn.disabled=false; }
-}
-async function connectTelegram(btn) {
-  btn.disabled=true; btn.textContent='Testing...';
-  var token=document.getElementById('tg-token').value.trim();
-  var chatid=document.getElementById('tg-chatid').value.trim();
-  var msg=document.getElementById('tg-msg');
-  try {
-    var r = await fetch('/api/connect/telegram',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot_token:token,chat_id:chatid})});
-    var d = await r.json();
-    if(d.ok) {
-      msg.style.color='var(--green)'; msg.textContent='&#10003; '+d.message;
-      document.getElementById('tg-btn').className='connect-btn connected';
-      document.getElementById('tg-btn').innerHTML='&#10003; Connected';
-      TELEGRAM_CONNECTED=true;
-      prefsData.telegram_bot_token=token;
-      prefsData.telegram_chat_id=chatid;
-    } else { msg.style.color='var(--red)'; msg.textContent=d.message; }
-  } catch(e) { msg.style.color='var(--red)'; msg.textContent='Connection error'; }
-  btn.disabled=false; btn.textContent='Test & Save';
-}
-async function connectGmail(btn) {
-  btn.disabled=true; btn.textContent='Testing SMTP...';
-  var address=document.getElementById('gm-address').value.trim();
-  var password=document.getElementById('gm-password').value.trim();
-  var msg=document.getElementById('gm-msg');
-  try {
-    var r = await fetch('/api/connect/gmail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:address,app_password:password})});
-    var d = await r.json();
-    if(d.ok) {
-      msg.style.color='var(--green)'; msg.textContent=d.message;
-      document.getElementById('gm-btn').className='connect-btn connected';
-      document.getElementById('gm-btn').innerHTML='&#10003; Connected';
-      GMAIL_CONNECTED=true;
-      prefsData.gmail_address=address;
-      prefsData.gmail_app_password=password;
-    } else { msg.style.color='var(--red)'; msg.textContent=d.message; }
-  } catch(e) { msg.style.color='var(--red)'; msg.textContent='Connection error'; }
-  btn.disabled=false; btn.textContent='Test & Save';
+async function connectGmail(btn){
+  btn.disabled=true;btn.textContent='Testing SMTP\u2026';
+  var address=document.getElementById('gm-address').value.trim();var password=document.getElementById('gm-password').value.trim();var msg=document.getElementById('gm-msg');
+  try{
+    var r=await fetch('/api/connect/gmail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:address,app_password:password})});var d=await r.json();
+    if(d.ok){msg.style.color='var(--green)';msg.textContent=d.message;document.getElementById('gm-btn').className='connect-btn connected';document.getElementById('gm-btn').innerHTML='&#10003; Connected';GMAIL_CONNECTED=true;prefsData.gmail_address=address;prefsData.gmail_app_password=password;}
+    else{msg.style.color='var(--red)';msg.textContent=d.message;}
+  }catch(e){msg.style.color='var(--red)';msg.textContent='Connection error';}
+  btn.disabled=false;btn.textContent='Test & Save';
 }
 
-// ── Step 1 helpers: CV inline editors ─────────────────────
-function collectStep1Cvs() {
-  var cvFilesJson = {{ cv_files | tojson }};
-  cvFilesJson.forEach(function(cv, idx) {
-    var el = document.getElementById('cv-inline-'+idx);
-    if (el) prefsData._cvContents[cv.filename] = el.value;
-  });
+function collectStep1Cvs(){
+  var cvFilesJson={{ cv_files|tojson }};
+  if(!prefsData._cvContents)prefsData._cvContents={};
+  cvFilesJson.forEach(function(cv,idx){var el=document.getElementById('cv-inline-'+idx);if(el)prefsData._cvContents[cv.filename]=el.value;});
 }
-async function saveCvSources() {
-  var cvFilesJson = {{ cv_files | tojson }};
-  for (var i=0; i<cvFilesJson.length; i++) {
-    var content = prefsData._cvContents[cvFilesJson[i].filename];
-    if (content) {
-      await fetch('/api/cv-source/' + encodeURIComponent(cvFilesJson[i].filename), {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({content: content})
-      });
-    }
+async function saveCvSources(){
+  var cvFilesJson={{ cv_files|tojson }};
+  if(!prefsData._cvContents)return;
+  for(var i=0;i<cvFilesJson.length;i++){
+    var content=prefsData._cvContents[cvFilesJson[i].filename];
+    if(content)await fetch('/api/cv-source/'+encodeURIComponent(cvFilesJson[i].filename),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:content})});
   }
 }
 
-// ── Step 2 helpers: tags + checkboxes ─────────────────────
-function toggleCheckbox(label) {
-  var cb = label.querySelector('input');
-  // Let the checkbox toggle naturally, then update style
-  setTimeout(function(){ label.classList.toggle('checked', cb.checked); }, 0);
-}
-function addTag(e, id) {
-  if(e.key!=='Enter') return;
-  e.preventDefault();
-  var val = e.target.value.trim();
-  if(!val) return;
-  e.target.value = '';
-  var wrap = e.target.parentNode;
-  var span = document.createElement('span');
-  span.className='tag';
-  if(id==='dbreakers') span.style.cssText='background:rgba(239,68,68,.15);color:#ef4444;border-color:rgba(239,68,68,.3)';
-  else if(id==='customdoms') span.style.cssText='background:rgba(168,85,247,.15);color:#a855f7;border-color:rgba(168,85,247,.3)';
-  else if(id==='companies') span.style.cssText='background:rgba(34,197,94,.12);color:#22c55e;border-color:rgba(34,197,94,.3)';
-  else if(id==='connections') span.style.cssText='background:rgba(10,102,194,.12);color:#0a66c2;border-color:rgba(10,102,194,.3)';
+function toggleCheckbox(label){var cb=label.querySelector('input');setTimeout(function(){label.classList.toggle('checked',cb.checked);},0);}
+function addTag(e,id){
+  if(e.key!=='Enter')return;e.preventDefault();
+  var val=e.target.value.trim();if(!val)return;e.target.value='';
+  var wrap=e.target.parentNode;var span=document.createElement('span');span.className='tag';
+  if(id==='dbreakers')span.style.cssText='background:rgba(239,68,68,.15);color:#ef4444';
+  else if(id==='customdoms')span.style.cssText='background:rgba(168,85,247,.15);color:#a855f7';
+  else if(id==='companies')span.style.cssText='background:rgba(34,197,94,.12);color:#22c55e';
+  else if(id==='connections')span.style.cssText='background:rgba(10,102,194,.12);color:#0a66c2';
   span.innerHTML=esc(val)+'<span class="remove" onclick="removeTag(this,\''+id+'\')">&times;</span>';
-  wrap.insertBefore(span, e.target);
+  wrap.insertBefore(span,e.target);
 }
-function removeTag(el) { el.parentNode.remove(); }
-
-async function prefillFromCv() {
-  var btn = document.getElementById('prefill-btn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Reading CV...'; }
-  try {
-    var r = await fetch('/api/cv-extract-prefs');
-    var d = await r.json();
-    if (d.error) { if (btn) btn.textContent = d.error; return; }
-
-    // Merge extracted data into prefsData (don't overwrite if already filled)
-    if (d.desired_titles && d.desired_titles.length && (!prefsData.desired_titles || !prefsData.desired_titles.length)) {
-      prefsData.desired_titles = d.desired_titles;
-    }
-    if (d.technologies && d.technologies.length && (!prefsData.technologies || !prefsData.technologies.length)) {
-      prefsData.technologies = d.technologies;
-    }
-    if (d.domains && d.domains.length) {
-      // Merge with existing, don't duplicate
-      var existing = new Set(prefsData.domains || []);
-      d.domains.forEach(function(dom) { existing.add(dom); });
-      prefsData.domains = Array.from(existing);
-    }
-    if (d.home_city && !prefsData.home_city) {
-      prefsData.home_city = d.home_city;
-    }
-    // Re-render the step with the new data
+function removeTag(el){el.parentNode.remove();}
+async function prefillFromCv(){
+  var btn=document.getElementById('prefill-btn');if(btn){btn.disabled=true;btn.textContent='Reading CV\u2026';}
+  try{
+    var r=await fetch('/api/cv-extract-prefs');var d=await r.json();
+    if(d.error){if(btn)btn.textContent=d.error;return;}
+    if(d.desired_titles&&d.desired_titles.length&&(!prefsData.desired_titles||!prefsData.desired_titles.length))prefsData.desired_titles=d.desired_titles;
+    if(d.technologies&&d.technologies.length&&(!prefsData.technologies||!prefsData.technologies.length))prefsData.technologies=d.technologies;
+    if(d.domains&&d.domains.length){var ex=new Set(prefsData.domains||[]);d.domains.forEach(function(dm){ex.add(dm);});prefsData.domains=Array.from(ex);}
+    if(d.home_city&&!prefsData.home_city)prefsData.home_city=d.home_city;
     renderPrefsStep();
-  } catch(e) {
-    if (btn) btn.textContent = 'Error';
+  }catch(e){if(btn)btn.textContent='Error';}
+}
+function collectStep2(){
+  var doms=[];document.querySelectorAll('.checkbox-item input:checked').forEach(function(cb){doms.push(cb.value);});prefsData.domains=doms;
+  function getTags(sel){var a=[];document.querySelectorAll(sel+' .tag').forEach(function(t){var txt=t.childNodes[0].textContent.trim();if(txt)a.push(txt);});return a;}
+  prefsData.technologies=getTags('#tech-tags');prefsData.desired_titles=getTags('#title-tags');
+  prefsData.deal_breakers=getTags('#db-tags');prefsData.custom_domains=getTags('#customdom-tags');
+  prefsData.target_companies=getTags('#company-tags');prefsData.linkedin_connections=getTags('#conn-tags');
+  prefsData.prefer_connection_companies=document.getElementById('pref-conn-filter').checked;
+  prefsData.company_size=document.getElementById('pref-size').value;
+  prefsData.work_mode=document.getElementById('pref-remote').value;
+  prefsData.job_type=document.getElementById('pref-type').value;
+  prefsData.language=document.getElementById('pref-lang').value;
+  prefsData.salary=parseInt(document.getElementById('pref-salary').value)||80000;
+  prefsData.years_experience=parseInt(document.getElementById('pref-yoe').value)||3;
+  prefsData.home_city=document.getElementById('pref-city').value.trim()||'Montreal';
+  prefsData.max_experience_years=parseInt(document.getElementById('pref-max-exp').value)||3;
+  prefsData.extra_comments=document.getElementById('pref-comments').value.trim();
+}
+
+function nextPrefsStep(){
+  if(prefsStep===-1){prefsStep=0;renderPrefsStep();return;}
+  if(prefsStep===0){
+    var tgToken=document.getElementById('tg-token');var tgChat=document.getElementById('tg-chatid');
+    var gmAddr=document.getElementById('gm-address');var gmPass=document.getElementById('gm-password');
+    if(tgToken&&tgToken.value.trim())prefsData.telegram_bot_token=tgToken.value.trim();
+    if(tgChat&&tgChat.value.trim())prefsData.telegram_chat_id=tgChat.value.trim();
+    if(gmAddr&&gmAddr.value.trim())prefsData.gmail_address=gmAddr.value.trim();
+    if(gmPass&&gmPass.value.trim())prefsData.gmail_app_password=gmPass.value.trim();
   }
+  if(prefsStep===1)collectStep1Cvs();
+  if(prefsStep===2)collectStep2();
+  prefsStep++;renderPrefsStep();
 }
 
-function collectStep2() {
-  // Domains from checkboxes
-  var doms = [];
-  document.querySelectorAll('.checkbox-item input:checked').forEach(function(cb){ doms.push(cb.value); });
-  prefsData.domains = doms;
-  // Technologies from tags
-  var techs = [];
-  document.querySelectorAll('#tech-tags .tag').forEach(function(t){
-    var txt = t.childNodes[0].textContent.trim();
-    if(txt) techs.push(txt);
-  });
-  prefsData.technologies = techs;
-  // Desired job titles from tags
-  var titles = [];
-  document.querySelectorAll('#title-tags .tag').forEach(function(t){
-    var txt = t.childNodes[0].textContent.trim();
-    if(txt) titles.push(txt);
-  });
-  prefsData.desired_titles = titles;
-  // Deal-breaker keywords from tags
-  var dbreakers = [];
-  document.querySelectorAll('#db-tags .tag').forEach(function(t){
-    var txt = t.childNodes[0].textContent.trim();
-    if(txt) dbreakers.push(txt);
-  });
-  prefsData.deal_breakers = dbreakers;
-  // Custom domains from tags
-  var customDoms = [];
-  document.querySelectorAll('#customdom-tags .tag').forEach(function(t){
-    var txt = t.childNodes[0].textContent.trim();
-    if(txt) customDoms.push(txt);
-  });
-  prefsData.custom_domains = customDoms;
-  // Target companies from tags
-  var companies = [];
-  document.querySelectorAll('#company-tags .tag').forEach(function(t){
-    var txt = t.childNodes[0].textContent.trim();
-    if(txt) companies.push(txt);
-  });
-  prefsData.target_companies = companies;
-  // LinkedIn connections from tags
-  var conns = [];
-  document.querySelectorAll('#conn-tags .tag').forEach(function(t){
-    var txt = t.childNodes[0].textContent.trim();
-    if(txt) conns.push(txt);
-  });
-  prefsData.linkedin_connections = conns;
-  prefsData.prefer_connection_companies = document.getElementById('pref-conn-filter').checked;
-  prefsData.company_size = document.getElementById('pref-size').value;
-  prefsData.work_mode = document.getElementById('pref-remote').value;
-  prefsData.job_type = document.getElementById('pref-type').value;
-  prefsData.language = document.getElementById('pref-lang').value;
-  prefsData.salary = parseInt(document.getElementById('pref-salary').value) || 80000;
-  prefsData.years_experience = parseInt(document.getElementById('pref-yoe').value) || 3;
-  prefsData.home_city = document.getElementById('pref-city').value.trim() || 'Montreal';
-  prefsData.max_experience_years = parseInt(document.getElementById('pref-max-exp').value) || 3;
-  prefsData.extra_comments = document.getElementById('pref-comments').value.trim();
-}
-
-function nextPrefsStep() {
-  if (prefsStep === 1) { collectStep1Cvs(); }
-  if (prefsStep === 2) { collectStep2(); }
-  prefsStep++;
-  renderPrefsStep();
-}
-
-// ── Radar chart with draggable points ─────────────────────
-var radarCanvas, radarCtx, radarCx, radarCy, radarR;
-var draggingPoint = -1;
-
-function getRadarPoint(dimIndex) {
-  var w = prefsData.weights || {};
-  var d = PREF_DIMENSIONS[dimIndex];
-  var val = (w[d.key] || d.dflt) / 100;
-  var angle = (Math.PI * 2 * dimIndex / PREF_DIMENSIONS.length) - Math.PI/2;
-  return { x: radarCx + radarR * val * Math.cos(angle), y: radarCy + radarR * val * Math.sin(angle) };
-}
-
-function drawRadar() {
-  radarCanvas = document.getElementById('radar-canvas');
-  if (!radarCanvas) return;
-  radarCtx = radarCanvas.getContext('2d');
-  var w = radarCanvas.width, h = radarCanvas.height;
-  radarCx = w/2; radarCy = h/2; radarR = Math.min(radarCx,radarCy) - 50;
-  var n = PREF_DIMENSIONS.length;
+/* Radar chart */
+var radarCanvas,radarCtx,radarCx,radarCy,radarR,draggingPoint=-1;
+function getRadarPoint(i){var w=prefsData.weights||{};var d=PREF_DIMENSIONS[i];var val=(w[d.key]||d.dflt)/100;var angle=(Math.PI*2*i/PREF_DIMENSIONS.length)-Math.PI/2;return{x:radarCx+radarR*val*Math.cos(angle),y:radarCy+radarR*val*Math.sin(angle)};}
+function drawRadar(){
+  radarCanvas=document.getElementById('radar-canvas');if(!radarCanvas)return;
+  radarCtx=radarCanvas.getContext('2d');var w=radarCanvas.width,h=radarCanvas.height;
+  radarCx=w/2;radarCy=h/2;radarR=Math.min(radarCx,radarCy)-50;var n=PREF_DIMENSIONS.length;
   radarCtx.clearRect(0,0,w,h);
-
-  // Grid
-  for (var ring=1; ring<=4; ring++) {
-    radarCtx.beginPath();
-    var rr = radarR*ring/4;
-    for (var i=0;i<=n;i++){
-      var angle = (Math.PI*2*i/n)-Math.PI/2;
-      var x=radarCx+rr*Math.cos(angle), y=radarCy+rr*Math.sin(angle);
-      i===0?radarCtx.moveTo(x,y):radarCtx.lineTo(x,y);
-    }
-    radarCtx.strokeStyle='#2e3345'; radarCtx.lineWidth=1; radarCtx.stroke();
-  }
-  // Axes + labels
-  PREF_DIMENSIONS.forEach(function(d,i){
-    var angle=(Math.PI*2*i/n)-Math.PI/2;
-    radarCtx.beginPath(); radarCtx.moveTo(radarCx,radarCy);
-    radarCtx.lineTo(radarCx+radarR*Math.cos(angle),radarCy+radarR*Math.sin(angle));
-    radarCtx.strokeStyle='#2e3345'; radarCtx.stroke();
-    var lx=radarCx+(radarR+28)*Math.cos(angle), ly=radarCy+(radarR+28)*Math.sin(angle);
-    radarCtx.fillStyle='#8b90a0'; radarCtx.font='12px system-ui';
-    radarCtx.textAlign=Math.abs(angle+Math.PI/2)<0.1?'center':Math.abs(angle-Math.PI/2)<0.1?'center':angle>-Math.PI/2&&angle<Math.PI/2?'left':'right';
-    radarCtx.textBaseline='middle';
-    radarCtx.fillText(d.label,lx,ly);
-  });
-  // Polygon
-  var weights=prefsData.weights||{};
-  radarCtx.beginPath();
-  PREF_DIMENSIONS.forEach(function(d,i){
-    var val=(weights[d.key]||d.dflt)/100;
-    var angle=(Math.PI*2*i/n)-Math.PI/2;
-    var x=radarCx+radarR*val*Math.cos(angle), y=radarCy+radarR*val*Math.sin(angle);
-    i===0?radarCtx.moveTo(x,y):radarCtx.lineTo(x,y);
-  });
-  radarCtx.closePath();
-  radarCtx.fillStyle='rgba(59,130,246,.12)'; radarCtx.fill();
-  radarCtx.strokeStyle='#3b82f6'; radarCtx.lineWidth=2; radarCtx.stroke();
-  // Points (larger for dragging)
-  PREF_DIMENSIONS.forEach(function(d,i){
-    var pt=getRadarPoint(i);
-    radarCtx.beginPath(); radarCtx.arc(pt.x,pt.y,7,0,Math.PI*2);
-    radarCtx.fillStyle='#3b82f6'; radarCtx.fill();
-    radarCtx.strokeStyle='#1a1d27'; radarCtx.lineWidth=2; radarCtx.stroke();
-  });
+  for(var ring=1;ring<=4;ring++){radarCtx.beginPath();var rr=radarR*ring/4;for(var i=0;i<=n;i++){var a=(Math.PI*2*i/n)-Math.PI/2;i===0?radarCtx.moveTo(radarCx+rr*Math.cos(a),radarCy+rr*Math.sin(a)):radarCtx.lineTo(radarCx+rr*Math.cos(a),radarCy+rr*Math.sin(a));}radarCtx.strokeStyle='#2e3345';radarCtx.lineWidth=1;radarCtx.stroke();}
+  PREF_DIMENSIONS.forEach(function(d,i){var a=(Math.PI*2*i/n)-Math.PI/2;radarCtx.beginPath();radarCtx.moveTo(radarCx,radarCy);radarCtx.lineTo(radarCx+radarR*Math.cos(a),radarCy+radarR*Math.sin(a));radarCtx.strokeStyle='#2e3345';radarCtx.stroke();var lx=radarCx+(radarR+28)*Math.cos(a),ly=radarCy+(radarR+28)*Math.sin(a);radarCtx.fillStyle='#8b90a0';radarCtx.font='12px system-ui';radarCtx.textAlign=Math.abs(a+Math.PI/2)<0.1?'center':Math.abs(a-Math.PI/2)<0.1?'center':a>-Math.PI/2&&a<Math.PI/2?'left':'right';radarCtx.textBaseline='middle';radarCtx.fillText(d.label,lx,ly);});
+  var weights=prefsData.weights||{};radarCtx.beginPath();PREF_DIMENSIONS.forEach(function(d,i){var val=(weights[d.key]||d.dflt)/100;var a=(Math.PI*2*i/n)-Math.PI/2;i===0?radarCtx.moveTo(radarCx+radarR*val*Math.cos(a),radarCy+radarR*val*Math.sin(a)):radarCtx.lineTo(radarCx+radarR*val*Math.cos(a),radarCy+radarR*val*Math.sin(a));});radarCtx.closePath();radarCtx.fillStyle='rgba(59,130,246,.12)';radarCtx.fill();radarCtx.strokeStyle='#3b82f6';radarCtx.lineWidth=2;radarCtx.stroke();
+  PREF_DIMENSIONS.forEach(function(d,i){var pt=getRadarPoint(i);radarCtx.beginPath();radarCtx.arc(pt.x,pt.y,7,0,Math.PI*2);radarCtx.fillStyle='#3b82f6';radarCtx.fill();radarCtx.strokeStyle='#1a1d27';radarCtx.lineWidth=2;radarCtx.stroke();});
+}
+function initRadarDrag(){
+  var canvas=document.getElementById('radar-canvas');if(!canvas)return;
+  canvas.addEventListener('mousedown',function(e){var rect=canvas.getBoundingClientRect();var mx=e.clientX-rect.left,my=e.clientY-rect.top;for(var i=0;i<PREF_DIMENSIONS.length;i++){var pt=getRadarPoint(i);var dx=mx-pt.x,dy=my-pt.y;if(dx*dx+dy*dy<225){draggingPoint=i;canvas.style.cursor='grabbing';return;}}});
+  canvas.addEventListener('mousemove',function(e){var rect=canvas.getBoundingClientRect();var mx=e.clientX-rect.left,my=e.clientY-rect.top;if(draggingPoint===-1){var hov=false;for(var i=0;i<PREF_DIMENSIONS.length;i++){var pt=getRadarPoint(i);if((mx-pt.x)*(mx-pt.x)+(my-pt.y)*(my-pt.y)<225){hov=true;break;}}canvas.style.cursor=hov?'grab':'default';return;}var dx2=mx-radarCx,dy2=my-radarCy;var dist=Math.sqrt(dx2*dx2+dy2*dy2);var val=Math.round(Math.max(0,Math.min(100,(dist/radarR)*100)));var d=PREF_DIMENSIONS[draggingPoint];if(!prefsData.weights)prefsData.weights={};prefsData.weights[d.key]=val;var chip=document.getElementById('wv-'+d.key);if(chip)chip.textContent=val;drawRadar();});
+  canvas.addEventListener('mouseup',function(){draggingPoint=-1;canvas.style.cursor='default';});
+  canvas.addEventListener('mouseleave',function(){draggingPoint=-1;canvas.style.cursor='default';});
+  canvas.addEventListener('touchstart',function(e){e.preventDefault();var rect=canvas.getBoundingClientRect();var t=e.touches[0];var mx=t.clientX-rect.left,my=t.clientY-rect.top;for(var i=0;i<PREF_DIMENSIONS.length;i++){var pt=getRadarPoint(i);if((mx-pt.x)*(mx-pt.x)+(my-pt.y)*(my-pt.y)<400){draggingPoint=i;return;}}},{passive:false});
+  canvas.addEventListener('touchmove',function(e){if(draggingPoint===-1)return;e.preventDefault();var rect=canvas.getBoundingClientRect();var t=e.touches[0];var mx=t.clientX-rect.left,my=t.clientY-rect.top;var dx2=mx-radarCx,dy2=my-radarCy;var dist=Math.sqrt(dx2*dx2+dy2*dy2);var val=Math.round(Math.max(0,Math.min(100,(dist/radarR)*100)));var d=PREF_DIMENSIONS[draggingPoint];if(!prefsData.weights)prefsData.weights={};prefsData.weights[d.key]=val;var chip=document.getElementById('wv-'+d.key);if(chip)chip.textContent=val;drawRadar();},{passive:false});
+  canvas.addEventListener('touchend',function(){draggingPoint=-1;});
 }
 
-function initRadarDrag() {
-  var canvas = document.getElementById('radar-canvas');
-  if(!canvas) return;
-
-  canvas.addEventListener('mousedown', function(e){
-    var rect=canvas.getBoundingClientRect();
-    var mx=e.clientX-rect.left, my=e.clientY-rect.top;
-    // Find closest point
-    for(var i=0;i<PREF_DIMENSIONS.length;i++){
-      var pt=getRadarPoint(i);
-      var dx=mx-pt.x, dy=my-pt.y;
-      if(dx*dx+dy*dy < 225) { draggingPoint=i; canvas.style.cursor='grabbing'; return; }
-    }
-  });
-
-  canvas.addEventListener('mousemove', function(e){
-    var rect=canvas.getBoundingClientRect();
-    var mx=e.clientX-rect.left, my=e.clientY-rect.top;
-    if(draggingPoint===-1) {
-      // Hover cursor
-      var hovering=false;
-      for(var i=0;i<PREF_DIMENSIONS.length;i++){
-        var pt=getRadarPoint(i);
-        var dx=mx-pt.x, dy=my-pt.y;
-        if(dx*dx+dy*dy<225){hovering=true;break;}
-      }
-      canvas.style.cursor=hovering?'grab':'default';
-      return;
-    }
-    // Calculate value from distance to center
-    var dx2=mx-radarCx, dy2=my-radarCy;
-    var dist=Math.sqrt(dx2*dx2+dy2*dy2);
-    var val=Math.round(Math.max(0,Math.min(100, (dist/radarR)*100)));
-    var d=PREF_DIMENSIONS[draggingPoint];
-    if(!prefsData.weights) prefsData.weights={};
-    prefsData.weights[d.key]=val;
-    var chip=document.getElementById('wv-'+d.key);
-    if(chip) chip.textContent=val;
-    drawRadar();
-  });
-
-  canvas.addEventListener('mouseup', function(){ draggingPoint=-1; canvas.style.cursor='default'; });
-  canvas.addEventListener('mouseleave', function(){ draggingPoint=-1; canvas.style.cursor='default'; });
-
-  // Touch support
-  canvas.addEventListener('touchstart', function(e){
-    e.preventDefault();
-    var rect=canvas.getBoundingClientRect();
-    var t=e.touches[0];
-    var mx=t.clientX-rect.left, my=t.clientY-rect.top;
-    for(var i=0;i<PREF_DIMENSIONS.length;i++){
-      var pt=getRadarPoint(i);
-      var dx=mx-pt.x, dy=my-pt.y;
-      if(dx*dx+dy*dy<400){draggingPoint=i;return;}
-    }
-  }, {passive:false});
-  canvas.addEventListener('touchmove', function(e){
-    if(draggingPoint===-1) return;
-    e.preventDefault();
-    var rect=canvas.getBoundingClientRect();
-    var t=e.touches[0];
-    var mx=t.clientX-rect.left, my=t.clientY-rect.top;
-    var dx2=mx-radarCx, dy2=my-radarCy;
-    var dist=Math.sqrt(dx2*dx2+dy2*dy2);
-    var val=Math.round(Math.max(0,Math.min(100,(dist/radarR)*100)));
-    var d=PREF_DIMENSIONS[draggingPoint];
-    if(!prefsData.weights) prefsData.weights={};
-    prefsData.weights[d.key]=val;
-    var chip=document.getElementById('wv-'+d.key);
-    if(chip) chip.textContent=val;
-    drawRadar();
-  }, {passive:false});
-  canvas.addEventListener('touchend', function(){ draggingPoint=-1; });
-}
-
-async function savePrefs() {
-  // Save CV sources first
+async function savePrefs(){
   await saveCvSources();
-  // Remove internal cv contents from prefs payload
-  var payload = deepCopy(prefsData);
-  delete payload._cvContents;
-  await fetch('/api/preferences',{
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify(payload)
-  });
-  closePrefsModal();
-  location.reload();
+  var payload=deepCopy(prefsData);delete payload._cvContents;
+  await fetch('/api/preferences',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  closePrefsModal();HAS_PREFS_SAVED=true;HAS_CV_SAVED=true;
 }
 
-// ── Auto-open modal only if not connected ─────────────────
-if (!LINKEDIN_CONNECTED || !TELEGRAM_CONNECTED || !GMAIL_CONNECTED) { setTimeout(openPrefsModal, 500); }
+var _needsOnboarding=!HAS_CV_SAVED||!HAS_PREFS_SAVED;
+if(_needsOnboarding){setTimeout(function(){openPrefsModal(true);},500);}
+else if(!LINKEDIN_CONNECTED||!TELEGRAM_CONNECTED||!GMAIL_CONNECTED){setTimeout(function(){openPrefsModal(false);},500);}
 
-document.addEventListener('keydown', function(e) { if(e.key==='Escape'){closeDetail();closePrefsModal();} });
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeCvEditor();closePrefsModal();closeTgHelpModal();}});
+renderJobList();
 </script>
 </body>
 </html>
