@@ -211,7 +211,7 @@ def score_job(job: Job) -> dict:
             "blocked": bool,
         }
     """
-    weights = _load_weights(job.user_id)
+    weights = _load_weights(getattr(job, "user_id", None))
     text = _normalize(" ".join([
         job.title or "",
         job.company or "",
@@ -263,7 +263,7 @@ def score_job(job: Job) -> dict:
             raw += penalty
 
     # ── Salary penalty ────────────────────────────────────────────────────
-    prefs = _load_prefs(job.user_id)
+    prefs = _load_prefs(getattr(job, "user_id", None))
     min_salary = prefs.get("salary", settings.min_salary)
     radar = prefs.get("weights", {})
     salary_importance = radar.get("compensation", 50) / 100  # 0.0-1.0

@@ -20,8 +20,7 @@ import yaml
 
 from personal_assistant.config import settings
 from personal_assistant.cv.generator import generate_pdf, load_base_cv
-from personal_assistant.db.models import Job, JobStatus
-from personal_assistant.db.queries import update_job_status
+from personal_assistant.db.models import Job
 
 logger = logging.getLogger(__name__)
 
@@ -189,11 +188,12 @@ def tailor_cv(job: Job, lang: str = "en") -> tuple[dict | None, str | None]:
 
     try:
         response = client.messages.create(
-            model="claude-sonnet-4-6",
+            model=settings.cv_model,
             max_tokens=4096,
+            thinking={"type": "adaptive"},
             messages=[{"role": "user", "content": prompt}],
         )
-        text = response.content[0].text.strip()
+        text = next((b.text for b in response.content if b.type == "text"), "").strip()
         if text.startswith("```"):
             text = text.split("\n", 1)[1]
         if text.endswith("```"):
@@ -238,11 +238,11 @@ def generate_cover_email(job: Job, lang: str = "en") -> str | None:
 
     try:
         response = client.messages.create(
-            model="claude-sonnet-4-6",
+            model=settings.cv_model,
             max_tokens=1024,
             messages=[{"role": "user", "content": prompt}],
         )
-        return response.content[0].text.strip()
+        return next((b.text for b in response.content if b.type == "text"), "").strip()
     except Exception as e:
         logger.error("Cover email generation failed for job %d: %s", job.id, e)
         return None
@@ -265,13 +265,6 @@ def tailor_and_generate(job: Job) -> tuple[str | None, str | None, str | None]:
     pdf_path = generate_pdf(tailored_cv, filename)
 
     cover_email = generate_cover_email(job, lang)
-
-    update_job_status(
-        job.id,
-        JobStatus.CV_GENERATED,
-        tailored_cv_path=str(pdf_path),
-        cover_email=cover_email,
-    )
 
     logger.info("CV [%s] + cover email ready for job %d", lang_tag, job.id)
     return str(pdf_path), cover_email, modification_note

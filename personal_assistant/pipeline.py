@@ -1,174 +1,160 @@
-"""Pipeline orchestrator.
+"""Company-first digest pipeline.
 
-Scheduled:
-  run_discovery_pipeline() — called by APScheduler daily at 08:00
-    scrape → keyword score → LLM analyze borderline → Telegram notify
+run_digest():
+  load profile → seed companies → discover new fitting companies → for a bounded
+  set of companies, detect openings:
+    - companies WITH new openings → score, keep top N, tailor CV + find people +
+      application outreach  (full package)
+    - companies WITH no openings (first time seen) → watch entry: why-fit + people
+      + speculative outreach  (no CV)
+  → send one two-section digest → mark openings/companies processed.
 
-Event-driven (triggered when user taps Apply in Telegram):
-  run_cv_and_email_plan(job_id)
-    tailor CV (Sonnet) → research contacts → draft outreach →
-    attempt Easy Apply → send plan via Telegram + email
+Fully synchronous; safe to call from the CLI or a background task.
 """
 
 import logging
 
-from personal_assistant.analyzer.relevance import analyze_new_jobs
-from personal_assistant.applicator.submit import submit_easy_apply
-from personal_assistant.cv.tailoring import tailor_and_generate
-from personal_assistant.db.models import Contact, JobStatus
+from personal_assistant.analyzer.relevance import score_jobs
+from personal_assistant.companies.discovery import discover_companies
+from personal_assistant.companies.openings import find_openings
+from personal_assistant.config import settings
+from personal_assistant.cv.tailoring import detect_job_language, tailor_and_generate
+from personal_assistant.db.models import Job
 from personal_assistant.db.queries import (
-    add_contact,
-    get_contacts_for_job,
-    get_job_by_id,
-    get_jobs_by_status,
-    get_messages_for_contact,
-    mark_job_applied,
+    all_company_names,
+    companies_to_check,
+    existing_external_ids,
+    mark_company_checked,
+    mark_company_surfaced,
+    mark_jobs_processed,
+    upsert_company,
+    upsert_job,
 )
-from personal_assistant.networker.outreach import draft_outreach
-from personal_assistant.networker.research import find_company_contacts
-from personal_assistant.notifier.email_plan import send_apply_plan_email
-from personal_assistant.notifier.telegram import (
-    send_apply_plan as send_telegram_apply_plan,
-    send_batch_notifications,
-    send_message as send_telegram_message,
-)
-from personal_assistant.scraper.auth import LinkedInSession
-from personal_assistant.scraper.jobs import scrape_jobs
+from personal_assistant.notifier.digest import send_digest
+from personal_assistant.people.outreach import draft_outreach
+from personal_assistant.people.research import find_key_people
+from personal_assistant.profile import load_profile
 
 logger = logging.getLogger(__name__)
 
 
-async def run_discovery_pipeline(user_id: int) -> None:
-    """Stage 1 (scheduled 08:00): Scrape → Analyze → SMS notify."""
-    logger.info("=== Starting discovery pipeline ===")
-
-    session = LinkedInSession()
-    await session.start()
-    try:
-        await scrape_jobs(session, user_id)
-    finally:
-        await session.close()
-
-    above_threshold = analyze_new_jobs()
-
-    if above_threshold:
-        await send_batch_notifications(above_threshold)
-        logger.info("Notified about %d relevant jobs", len(above_threshold))
-    else:
-        logger.info("No jobs above relevance threshold this run")
+def _opening_external_id(company_name: str, op) -> str:
+    return op.url or f"{company_name}:{op.title}"
 
 
-async def run_cv_and_email_plan(job_id: int) -> None:
-    """Event-driven: triggered when user taps Apply in Telegram.
+def _people_for(company: str, role_title: str, lang: str, mode: str, why_fit: str = "") -> list[dict]:
+    """Research key people and draft outreach (application or speculative) for each."""
+    people_data = []
+    for person in find_key_people(company, role_title, lang, settings.max_people_per_job):
+        note = draft_outreach(role_title, company, person.name, person.title,
+                              "linkedin", lang, mode, why_fit)
+        email = draft_outreach(role_title, company, person.name, person.title,
+                               "email", lang, mode, why_fit)
+        people_data.append({
+            "name": person.name,
+            "title": person.title,
+            "why_relevant": person.why_relevant,
+            "linkedin_url": person.linkedin_url,
+            "connection_note": note["body"] if note else None,
+            "cold_email": email["body"] if email else None,
+            "cold_email_subject": email["subject"] if email else None,
+        })
+    return people_data
 
-    1. Tailor CV and generate PDF (Claude Sonnet)
-    2. Research LinkedIn contacts + draft outreach messages (Playwright)
-    3. Attempt Easy Apply if available
-    4. Send apply plan via Telegram + email backup
-    5. Update job status
-    """
-    from personal_assistant.db.models import get_session as _get_db_session
 
-    job = get_job_by_id(job_id)
-    if not job:
-        logger.error("run_cv_and_email_plan: job %d not found", job_id)
+def run_digest() -> None:
+    """Run the full company-first pipeline once."""
+    logger.info("=== Starting company-first digest run ===")
+    profile = load_profile()
+
+    # ── 1. Seed companies ───────────────────────────────────────────────────────
+    for name in profile.seed_companies:
+        if name and not profile.is_excluded(name):
+            upsert_company(name, source="seed")
+
+    # ── 2. Discover new fitting companies ───────────────────────────────────────
+    for hit in discover_companies(profile, all_company_names()):
+        if profile.is_excluded(hit.name):
+            continue
+        upsert_company(
+            hit.name, source="discovered", website=hit.website, location=hit.location,
+            industry=hit.industry, sub_domain=hit.sub_domain, why_fit=hit.why_fit,
+            careers_url=hit.careers_url,
+        )
+
+    # ── 3. Check a bounded set of companies for openings ────────────────────────
+    opening_candidates = []   # (external_id, company, opening)
+    watch_candidates = []     # Company rows with no current openings, never surfaced
+    for company in companies_to_check(settings.max_opening_checks_per_run):
+        if profile.is_excluded(company.name):
+            mark_company_checked(company.id)
+            continue
+        openings = find_openings(company.name, profile, company.careers_url or "")
+        mark_company_checked(company.id)
+        if openings:
+            for op in openings:
+                opening_candidates.append((_opening_external_id(company.name, op), company, op))
+        elif company.watch_surfaced_at is None:
+            watch_candidates.append(company)
+
+    # ── 4. Dedup openings vs prior runs; score the new ones ──────────────────────
+    seen = existing_external_ids([ext for ext, _, _ in opening_candidates])
+    new = [(ext, c, op) for (ext, c, op) in opening_candidates if ext not in seen]
+
+    transient: list[Job] = []
+    meta: dict[int, tuple] = {}
+    for i, (ext, company, op) in enumerate(new):
+        j = Job(
+            external_id=ext, title=op.title, company=company.name, location=op.location,
+            description=op.description, job_url=op.url,
+            is_remote="remote" in (op.location or "").lower(),
+        )
+        j.id = i  # transient key for the scoring batch
+        transient.append(j)
+        meta[i] = (ext, company, op)
+
+    top = score_jobs(transient)[: settings.top_n]
+    logger.info("Openings: %d new, %d above threshold, packaging top %d",
+                len(new), len(top), min(len(top), settings.top_n))
+
+    # ── 5. Full package per top opening (persist, tailor CV, people, outreach) ──
+    opening_items = []
+    processed_job_ids = []
+    for tj in top:
+        ext, company, op = meta[tj.id]
+        job, _is_new = upsert_job(
+            ext, source="careers", company_id=company.id, title=op.title, company=company.name,
+            location=op.location, description=op.description, job_url=op.url,
+            is_remote=tj.is_remote, relevance_score=tj.relevance_score,
+            summary=tj.summary, tech_stack=tj.tech_stack,
+        )
+        lang = detect_job_language(job)
+        pdf_path, cover_email, _note = tailor_and_generate(job)
+        people = _people_for(job.company, job.title, lang, "application")
+        opening_items.append({
+            "job": job, "pdf_path": pdf_path, "cover_email": cover_email, "people": people,
+        })
+        processed_job_ids.append(job.id)
+
+    # ── 6. Watch entries (no CV; speculative outreach), capped ──────────────────
+    watch_items = []
+    watch_company_ids = []
+    for company in watch_candidates[: settings.max_watch_per_run]:
+        role = profile.representative_role()
+        loc = (company.location or "").lower()
+        lang = "fr" if ("québec" in loc or "quebec" in loc) else "en"
+        people = _people_for(company.name, role, lang, "speculative", company.why_fit or "")
+        watch_items.append({"company": company, "why_fit": company.why_fit, "people": people})
+        watch_company_ids.append(company.id)
+
+    # ── 7. Send + mark processed (only on success, so nothing is silently dropped) ─
+    if not opening_items and not watch_items:
+        logger.info("Nothing new to surface this run — no digest sent.")
         return
-
-    logger.info("=== CV + plan for job %d: %s @ %s ===", job.id, job.title, job.company)
-
-    # \u2500\u2500 Step 1: Tailor CV \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
-    pdf_path, _cover_email, cv_changes_summary = tailor_and_generate(job)
-    if not pdf_path:
-        await send_telegram_message(f"\u26a0\ufe0f CV tailoring failed for job #{job_id}. Check logs.")
-        return
-    logger.info("CV generated: %s", pdf_path)
-    job = get_job_by_id(job_id)  # refresh after status update
-
-    # \u2500\u2500 Step 2 + 3: LinkedIn contacts, outreach drafts, optional Easy Apply \u2500
-    easy_apply_attempted = False
-    session = LinkedInSession()
-    await session.start()
-    try:
-        # Research contacts
-        try:
-            contacts_data = await find_company_contacts(session, job)
-        except Exception as e:
-            logger.warning("Contact research failed: %s", e)
-            contacts_data = []
-
-        # If no contacts found, create a generic "Hiring Team" contact
-        if not contacts_data:
-            generic = add_contact(
-                job_id=job.id,
-                name="Hiring Team",
-                title=f"Hiring Team at {job.company}",
-                company=job.company,
-            )
-            contacts_data = [{"id": generic.id}]
-            logger.info("Created generic Hiring Team contact for job %d", job.id)
-
-        # Draft LinkedIn + email outreach per contact
-        for cd in contacts_data:
-            try:
-                db = _get_db_session()
-                contact = db.get(Contact, cd["id"])
-                if contact:
-                    db.expunge(contact)
-                db.close()
-                if contact:
-                    draft_outreach(job, contact, channel="linkedin")
-                    draft_outreach(job, contact, channel="email")
-            except Exception as e:
-                logger.warning("Outreach draft failed for contact %s: %s", cd.get("id"), e)
-
-        # Attempt Easy Apply
-        if job.is_easy_apply:
-            try:
-                easy_apply_attempted = await submit_easy_apply(session, job)
-                if easy_apply_attempted:
-                    mark_job_applied(job_id)
-                    logger.info("Easy Apply submitted for job %d", job_id)
-            except Exception as e:
-                logger.warning("Easy Apply failed for job %d: %s", job_id, e)
-    finally:
-        await session.close()
-
-    # \u2500\u2500 Step 4: Gather contacts + messages for the email \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
-    contacts = get_contacts_for_job(job_id)
-    contacts_with_messages = []
-    for c in contacts:
-        msgs = get_messages_for_contact(c.id)
-        for m in msgs:
-            contacts_with_messages.append((c, m))
-        if not msgs:
-            contacts_with_messages.append((c, None))
-
-    # \u2500\u2500 Step 5: Email plan \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
-    job = get_job_by_id(job_id)  # final refresh
-
-    # Build contacts info and outreach messages for Telegram
-    contacts_info = []
-    outreach_messages = {}
-    for c, msg in contacts_with_messages:
-        channel_label = msg.channel.capitalize() if msg and msg.channel else "LinkedIn"
-        info = {
-            "id": c.id,
-            "name": c.name,
-            "title": getattr(c, "title", ""),
-            "linkedin_url": getattr(c, "linkedin_url", ""),
-            "channel": channel_label,
-        }
-        msg_key = f"{c.id}_{msg.channel}" if msg and msg.channel else str(c.id)
-        if msg and msg.body:
-            info["message_preview"] = msg.body[:150]
-            outreach_messages[msg_key] = msg.body
-        contacts_info.append(info)
-
-    # Send via Telegram (with CV PDF inline)
-    await send_telegram_apply_plan(
-        job, pdf_path, cv_changes_summary, contacts_info, outreach_messages, easy_apply_attempted
-    )
-
-    # Also send email as backup
-    send_apply_plan_email(job, contacts_with_messages, pdf_path, easy_apply_attempted)
-    logger.info("=== Apply plan complete for job %d ===", job_id)
+    sent = send_digest(opening_items, watch_items)
+    if sent:
+        mark_jobs_processed(processed_job_ids)
+        for cid in watch_company_ids:
+            mark_company_surfaced(cid)
+    logger.info("=== Digest run complete (openings=%d, watch=%d, sent=%s) ===",
+                len(opening_items), len(watch_items), sent)

@@ -1,18 +1,16 @@
-"""Two-stage job analysis: local keyword scorer (free) → LLM only for borderline jobs.
+"""Two-stage job scoring: local keyword scorer (free) → LLM for borderline jobs.
 
 Stage 1 — keyword_scorer.score_job():
   Instant, deterministic, free. Produces a raw score + tier:
-    high (≥70)       → straight to notification, skip LLM
-    borderline (25–69) → send to Haiku for nuanced scoring
-    low (10–24)       → auto-reject, skip LLM
-    auto_reject (<10) → trash, skip LLM
+    high (≥70)        → accept, skip LLM
+    borderline (25–69) → send to the scoring model for nuanced scoring
+    low / auto_reject  → skip
 
-Stage 2 — Haiku batch call:
-  Only borderline jobs go here (~30% of total). This saves ~60–70% of tokens.
+Stage 2 — one batched call to the (cheap) scoring model for borderline jobs only.
 
-Learning:
-  keyword_scorer.record_feedback() adjusts weights from YES/NO decisions.
-  Called by the webhook when user approves or rejects.
+``score_jobs`` mutates the passed Job objects in place (relevance_score, summary,
+tech_stack, is_remote) and returns the subset at/above the relevance threshold,
+sorted best-first. No database writes — persistence is the caller's choice.
 """
 
 import json
@@ -22,12 +20,10 @@ import anthropic
 
 from personal_assistant.analyzer.keyword_scorer import score_job
 from personal_assistant.config import settings
-from personal_assistant.db.models import Job, JobStatus
-from personal_assistant.db.queries import get_jobs_by_status, update_job_status
+from personal_assistant.db.models import Job
 
 logger = logging.getLogger(__name__)
 
-ANALYSIS_MODEL = "claude-haiku-4-5-20251001"
 DESCRIPTION_LIMIT = 2000
 
 client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
@@ -44,7 +40,6 @@ def _build_system_prompt() -> str:
         except Exception:
             pass
 
-    # Extract preference values with sensible defaults
     techs = prefs.get("technologies", [])
     domains = prefs.get("domains", [])
     titles = prefs.get("desired_titles", [])
@@ -57,7 +52,6 @@ def _build_system_prompt() -> str:
     extra = prefs.get("extra_comments", "")
     radar = prefs.get("weights", {})
 
-    # Build candidate profile section
     profile_parts = []
     if techs:
         profile_parts.append(f"- Key skills/technologies: {', '.join(techs)}")
@@ -66,29 +60,38 @@ def _build_system_prompt() -> str:
     if domains:
         profile_parts.append(f"- Preferred industries: {', '.join(domains)}")
     profile_parts.append(f"- Experience: ~{yoe} year(s) of professional experience")
-    profile_parts.append(f"- Location: {home_city} — {'remote preferred' if work_mode == 'remote' else 'open to ' + work_mode if work_mode != 'any' else 'flexible on work mode'}")
+    profile_parts.append(
+        f"- Location: {home_city} — "
+        + ("remote preferred" if work_mode == "remote"
+           else "open to " + work_mode if work_mode != "any" else "flexible on work mode")
+    )
     if salary:
         profile_parts.append(f"- Minimum salary: ${salary:,} CAD")
     if extra:
         profile_parts.append(f"- Additional context: {extra}")
     profile_block = "\n".join(profile_parts)
 
-    # Build constraints section from radar weights (higher = stricter)
     constraints = []
     if int(max_exp) <= 5:
         constraints.append(f"- Jobs requiring more than {max_exp} years experience: cap at 40.")
-    constraints.append(f"- Jobs titled Senior/Staff/Principal if candidate has ~{yoe} years: cap at 35 unless description shows it's flexible.")
+    constraints.append(
+        f"- Jobs titled Senior/Staff/Principal if candidate has ~{yoe} years: "
+        "cap at 35 unless description shows it's flexible."
+    )
     if work_mode == "remote":
         constraints.append(f"- Non-remote jobs outside {home_city}: cap at 20.")
     elif work_mode != "any":
-        constraints.append(f"- Jobs in cities other than {home_city} that don't match '{work_mode}' mode: cap at 20.")
+        constraints.append(
+            f"- Jobs in cities other than {home_city} that don't match '{work_mode}' mode: cap at 20."
+        )
     else:
         constraints.append(f"- Non-remote jobs outside {home_city}: penalize but don't cap below 40.")
     if deal_breakers:
-        constraints.append(f"- Deal-breaker keywords (auto-reject if central to the role): {', '.join(deal_breakers)}")
+        constraints.append(
+            f"- Deal-breaker keywords (auto-reject if central to the role): {', '.join(deal_breakers)}"
+        )
     constraints_block = "\n".join(constraints)
 
-    # Build scoring guide based on radar priorities
     skills_w = radar.get("skills_match", 50)
     industry_w = radar.get("industry_match", 50)
     location_w = radar.get("location_fit", 65)
@@ -113,6 +116,7 @@ Score 40-59: partial match but notable gaps (seniority, location, or skill misma
 Score 0-39: poor fit (wrong field, too senior, wrong location, or deal-breaker present).
 """
 
+
 BATCH_USER_PROMPT = """\
 Analyze the following {n} jobs. Return a JSON array with exactly {n} objects in the same order.
 
@@ -122,10 +126,7 @@ Each object must have:
   "relevance_score": <0-100>,
   "summary": "<1-2 sentences: role + why fit or not>",
   "tech_stack": ["relevant", "techs"],
-  "estimated_salary_min": <int CAD or null>,
-  "estimated_salary_max": <int CAD or null>,
-  "is_remote": <bool>,
-  "is_priority_industry": <bool — true if medical/health/biotech>
+  "is_remote": <bool>
 }}
 
 Return ONLY the JSON array, no extra text.
@@ -136,12 +137,15 @@ Jobs:
 
 
 def _parse_batch(text: str) -> dict[int, dict]:
-    """Parse Claude's batch response into {job_id: analysis} dict."""
+    """Parse the model's batch response into {job_id: analysis}."""
+    import re
+
     text = text.strip()
     if "```" in text:
         start = text.find("[")
         end = text.rfind("]") + 1
         text = text[start:end]
+    text = re.sub(r",\s*([}\]])", r"\1", text)  # strip trailing commas
     try:
         results = json.loads(text)
         if not isinstance(results, list):
@@ -153,11 +157,11 @@ def _parse_batch(text: str) -> dict[int, dict]:
 
 
 def _llm_analyze_batch(jobs: list[Job]) -> dict[int, dict]:
-    """Send a batch of borderline jobs to Haiku. Returns {job_id: analysis}."""
+    """Send borderline jobs to the scoring model. Returns {job_id: analysis}."""
     if not jobs:
         return {}
 
-    jobs_payload = [
+    payload = [
         {
             "id": j.id,
             "title": j.title,
@@ -168,159 +172,85 @@ def _llm_analyze_batch(jobs: list[Job]) -> dict[int, dict]:
         }
         for j in jobs
     ]
-
-    prompt = BATCH_USER_PROMPT.format(
-        n=len(jobs_payload),
-        jobs_json=json.dumps(jobs_payload, ensure_ascii=False),
-    )
+    prompt = BATCH_USER_PROMPT.format(n=len(payload), jobs_json=json.dumps(payload, ensure_ascii=False))
 
     try:
-        system_prompt = _build_system_prompt()
         response = client.messages.create(
-            model=ANALYSIS_MODEL,
+            model=settings.scoring_model,
             max_tokens=150 * len(jobs),
-            system=system_prompt,
+            system=_build_system_prompt(),
             messages=[{"role": "user", "content": prompt}],
         )
         logger.info(
-            "LLM batch used %d input + %d output tokens for %d borderline jobs",
+            "Scoring batch used %d input + %d output tokens for %d borderline jobs",
             response.usage.input_tokens, response.usage.output_tokens, len(jobs),
         )
-        return _parse_batch(response.content[0].text)
+        text = next((b.text for b in response.content if b.type == "text"), "")
+        return _parse_batch(text)
     except Exception as e:
-        logger.error("Batch Haiku analysis failed: %s", e)
+        logger.error("Batch scoring failed: %s", e)
         return {}
 
 
-def analyze_new_jobs() -> list[Job]:
-    """Two-stage analysis of all discovered jobs. Returns jobs above threshold."""
-    discovered = get_jobs_by_status(JobStatus.DISCOVERED)
-    if not discovered:
-        logger.info("No discovered jobs to analyze")
+def score_jobs(jobs: list[Job]) -> list[Job]:
+    """Score jobs, mutate them in place, return the above-threshold subset best-first."""
+    if not jobs:
         return []
 
-    # ── Stage 1: Local keyword scoring ────────────────────────────────────────
-    # Load domain keywords for priority industry detection
-    from personal_assistant.analyzer.keyword_scorer import _load_weights as _kw_load
-    _wts = _kw_load()
-    weights_domain_keywords = set(_wts.get("domain", {}).keys())
+    high: list[Job] = []
+    borderline: list[Job] = []
+    rejected = 0
 
-    high_jobs: list[Job] = []
-    borderline_jobs: list[Job] = []
-    rejected_count = 0
-
-    for job in discovered:
+    for job in jobs:
         result = score_job(job)
+        job._keyword_result = result  # transient
         tier = result["tier"]
-        kw_score = result["score"]
-
-        # Attach keyword breakdown for logging / dashboard
-        job._keyword_result = result  # transient, not saved to DB
-
         if tier == "high":
-            high_jobs.append(job)
-            logger.info(
-                "Stage 1 HIGH (%d): %s @ %s | %s",
-                kw_score, job.title, job.company,
-                ", ".join(f"{k}={v:+d}" for k, v in list(result["breakdown"].items())[:6]),
-            )
+            high.append(job)
         elif tier == "borderline":
-            borderline_jobs.append(job)
-            logger.info("Stage 1 BORDERLINE (%d): %s @ %s", kw_score, job.title, job.company)
+            borderline.append(job)
         else:
-            # low or auto_reject — skip LLM
-            rejected_count += 1
-            update_job_status(
-                job.id, JobStatus.SUMMARIZED,
-                relevance_score=kw_score,
-                summary=f"Auto-scored {kw_score}/100 (keyword match). Below threshold.",
-                tech_stack="[]",
-            )
-            logger.debug("Stage 1 REJECT (%d): %s @ %s", kw_score, job.title, job.company)
+            rejected += 1
 
     logger.info(
-        "Stage 1 complete: %d high, %d borderline, %d rejected (no LLM needed)",
-        len(high_jobs), len(borderline_jobs), rejected_count,
+        "Stage 1: %d high, %d borderline, %d rejected", len(high), len(borderline), rejected
     )
 
-    # ── Stage 2: LLM for borderline jobs only ─────────────────────────────────
-    llm_results = _llm_analyze_batch(borderline_jobs)
+    llm_results = _llm_analyze_batch(borderline)
 
-    # ── Merge results ─────────────────────────────────────────────────────────
-    above_threshold: list[Job] = []
+    accepted: list[Job] = []
 
-    # Process high-scoring jobs (no LLM needed — just generate a summary locally)
-    for job in high_jobs:
+    for job in high:
         result = job._keyword_result
-        top_matches = sorted(result["breakdown"].items(), key=lambda x: x[1], reverse=True)[:5]
-        summary = (
+        top = sorted(result["breakdown"].items(), key=lambda x: x[1], reverse=True)[:5]
+        job.relevance_score = result["score"]
+        job.summary = (
             f"Strong keyword match ({result['score']}/100). "
-            f"Top signals: {', '.join(f'{k} (+{v})' for k, v in top_matches if v > 0)}."
+            f"Top signals: {', '.join(f'{k} (+{v})' for k, v in top if v > 0)}."
         )
-        tech_list = [k for k, v in result["breakdown"].items()
-                     if v > 0 and not k.startswith("learned:")]
-
-        update_job_status(
-            job.id, JobStatus.SUMMARIZED,
-            relevance_score=result["score"],
-            summary=summary,
-            tech_stack=json.dumps(tech_list),
-            is_remote="remote" in (job.location or "").lower()
-                      or "remote" in (job.description or "").lower()[:500],
-            is_priority_industry=any(
-                kw in result["breakdown"]
-                for kw in weights_domain_keywords
-            ),
+        job.tech_stack = json.dumps(
+            [k for k, v in result["breakdown"].items() if v > 0 and not k.startswith("learned:")]
         )
+        if job.relevance_score >= settings.relevance_threshold:
+            accepted.append(job)
 
-        if result["score"] >= settings.relevance_threshold:
-            job.relevance_score = result["score"]
-            job.summary = summary
-            job.tech_stack = json.dumps(tech_list)
-            above_threshold.append(job)
-
-    # Process borderline jobs (LLM-scored)
-    for job in borderline_jobs:
+    for job in borderline:
+        kw = job._keyword_result
         analysis = llm_results.get(job.id)
-        kw_result = job._keyword_result
-
         if analysis is None:
-            # LLM didn't return a result — fall back to keyword score
-            score = kw_result["score"]
-            summary = f"Keyword score {score}/100 (LLM unavailable)."
-            tech_stack = "[]"
+            job.relevance_score = kw["score"]
+            job.summary = f"Keyword score {kw['score']}/100 (LLM unavailable)."
+            job.tech_stack = "[]"
         else:
-            # Average the keyword score and LLM score for stability
-            kw_score = kw_result["score"]
             llm_score = analysis.get("relevance_score", 0)
-            score = (kw_score + llm_score) // 2
-            summary = analysis.get("summary", "")
-            tech_stack = json.dumps(analysis.get("tech_stack", []))
+            job.relevance_score = (kw["score"] + llm_score) // 2
+            job.summary = analysis.get("summary", "")
+            job.tech_stack = json.dumps(analysis.get("tech_stack", []))
+            if analysis.get("is_remote"):
+                job.is_remote = True
+        if job.relevance_score >= settings.relevance_threshold:
+            accepted.append(job)
 
-            logger.info(
-                "Stage 2: job %d — keyword=%d, LLM=%d, final=%d | %s @ %s",
-                job.id, kw_score, llm_score, score, job.title, job.company,
-            )
-
-        update_job_status(
-            job.id, JobStatus.SUMMARIZED,
-            relevance_score=score,
-            summary=summary,
-            tech_stack=tech_stack,
-            is_remote=analysis.get("is_remote", False) if analysis else False,
-            is_priority_industry=analysis.get("is_priority_industry", False) if analysis else False,
-            salary_min=analysis.get("estimated_salary_min") if analysis else None,
-            salary_max=analysis.get("estimated_salary_max") if analysis else None,
-        )
-
-        if score >= settings.relevance_threshold:
-            job.relevance_score = score
-            job.summary = summary
-            job.tech_stack = tech_stack
-            above_threshold.append(job)
-
-    logger.info(
-        "Analysis complete: %d jobs above threshold (%d)",
-        len(above_threshold), settings.relevance_threshold,
-    )
-    return above_threshold
+    accepted.sort(key=lambda j: j.relevance_score or 0, reverse=True)
+    logger.info("Scoring complete: %d jobs at/above threshold %d", len(accepted), settings.relevance_threshold)
+    return accepted

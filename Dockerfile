@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 
-# WeasyPrint system deps
+# WeasyPrint system deps (PDF rendering)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0 \
     libffi-dev shared-mime-info \
@@ -19,9 +19,9 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY . .
 RUN uv sync --frozen --no-dev
 
-# Create output dir for preferences/weights
-RUN mkdir -p /app/output /app/browser_data
+# Output dir (CVs, scoring weights, preferences). Mount a volume here to persist.
+RUN mkdir -p /app/output
 
 EXPOSE 8080
 
-CMD ["uv", "run", "pa", "dashboard", "--port", "8080"]
+CMD ["uv", "run", "pa", "serve"]

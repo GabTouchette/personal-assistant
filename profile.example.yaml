@@ -1,0 +1,37 @@
+# Targeting profile template — copy to profile.yaml and edit.
+# Drives: company discovery, opening detection, and CV/outreach tailoring.
+
+candidate_name: "Your Name"
+
+# What makes you stand out — woven into discovery and speculative outreach.
+positioning: >
+  One short paragraph: your strongest, most differentiating experience and the
+  domain where you shine. This is what Claude uses to find fitting companies and
+  to write proactive outreach.
+
+# Industries / sub-domains to target (most specific first).
+target_industries:
+  - "your niche sub-domain"
+  - "your broader industry"
+
+# Role types you'd want.
+role_types:
+  - "Software Developer"
+  - "Full Stack Developer"
+
+# Key strengths used to match roles.
+strengths:
+  - "a key skill"
+  - "another key skill"
+
+locations:
+  - "Your City"
+  - "Remote"
+
+company_size: "e.g. startup to mid-size; open to larger"
+
+# Companies you already like — anchors discovery. Leave empty to discover from scratch.
+seed_companies: []
+
+# Never target these (e.g. current employer).
+exclude_companies: []
