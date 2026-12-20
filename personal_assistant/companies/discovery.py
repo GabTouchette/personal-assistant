@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from personal_assistant.config import settings
 from personal_assistant.profile import Profile
-from personal_assistant.websearch import WEB_SEARCH_TOOL, parse_json_array, run_search
+from personal_assistant.websearch import WEB_SEARCH_TOOL, run_search_json
 
 logger = logging.getLogger(__name__)
 
@@ -40,8 +40,9 @@ Key strengths: {strengths}
 Preferred locations: {locations}
 Company size preference: {company_size}
 {seed_block}
-Use web search to find up to {n} real companies that strongly fit — prioritize the most \
-specific sub-domains first (e.g. the niche before the broad industry). Favor companies that \
+Use web search to find up to {n} real companies that strongly fit. Range broadly across \
+these areas — favor innovative, high-quality companies where the candidate's background is a \
+genuinely strong fit; breadth is welcome (don't restrict to one niche). Favor companies that \
 plausibly hire for the candidate's role types and locations (remote-friendly counts).
 
 Rules:
@@ -78,8 +79,7 @@ def discover_companies(profile: Profile, known_names: list[str]) -> list[Company
         exclude=", ".join(exclude_all) if exclude_all else "(none)",
     )
 
-    text = run_search(prompt, tools=[WEB_SEARCH_TOOL], model=settings.research_model)
-    rows = parse_json_array(text)
+    rows = run_search_json(prompt, tools=[WEB_SEARCH_TOOL], model=settings.research_model)
 
     known_lower = {x.strip().lower() for x in exclude_all}
     hits: list[CompanyHit] = []

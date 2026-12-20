@@ -33,3 +33,6 @@ personal-assistant/
 .commit_msg
 test_*.py
 write_template*.py
+
+# Impeccable tool scratch (screenshots, audit reports)
+.impeccable/

@@ -5,20 +5,25 @@ candidate_name: "Gabriel Touchette"
 
 # What makes you stand out — woven into discovery and speculative outreach.
 positioning: >
-  Lead Software Developer at an ocular medtech startup: built a Flutter
-  cross-platform platform automating slit-lamp eye exams, deployed across 40+
-  clinics in North America and Europe. Strong in regulated medical software
-  (HIPAA / GDPR / PIPEDA), medical imaging (FHIR / PACS), telemedicine, and
-  cloud infrastructure (Azure, Kubernetes). B.Eng. Software Engineering,
-  Polytechnique Montreal.
+  Lead Software Developer who built a Flutter cross-platform medical-imaging
+  platform (automating slit-lamp eye exams) deployed across 40+ clinics in North
+  America and Europe. Full-stack across mobile and web, strong in regulated
+  software (HIPAA / GDPR / PIPEDA), cloud infrastructure (Azure, Kubernetes), and
+  system design. B.Eng. Software Engineering, Polytechnique Montreal. Excited by
+  innovative, ambitious product companies broadly — deepest experience is in
+  health/medtech, but a strong fit anywhere serious software and cloud skills
+  drive a cutting-edge product.
 
-# Industries / sub-domains to target (most specific first).
+# Industries / areas to target. Broad by design — favor innovative, high-quality
+# companies. Health/medtech is a strength, not a limit.
 target_industries:
-  - "ocular / ophthalmic medtech"
-  - "medical devices"
-  - "medical imaging"
-  - "digital health / health tech"
-  - "telemedicine"
+  - "innovative / cutting-edge technology companies"
+  - "health tech / digital health"
+  - "medical devices / medtech"
+  - "AI / machine learning products"
+  - "developer tools & platforms"
+  - "SaaS / B2B software"
+  - "deep tech / R&D-driven startups"
 
 # Role types you'd want. Never "Engineer" (Quebec OIQ) — use "Developer".
 role_types:
@@ -26,6 +31,13 @@ role_types:
   - "Full Stack Developer"
   - "Lead Software Developer"
   - "Mobile Developer (Flutter)"
+
+# Experience level — calibrates role seniority targeting.
+# Graduated B.Eng Software Engineering (Polytechnique Montreal) in 2025, plus
+# part-time dev work during studies — total YOE is low, so claiming "5+ years"
+# is a stretch. Target mostly intermediate / mid-level roles; include select
+# senior roles where the fit is strong, but don't over-index on them.
+experience_level: "intermediate (grad 2025); open to select senior roles, not a focus"
 
 # Key strengths used to match roles.
 strengths:

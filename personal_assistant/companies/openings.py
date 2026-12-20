@@ -9,12 +9,7 @@ from dataclasses import dataclass
 
 from personal_assistant.config import settings
 from personal_assistant.profile import Profile
-from personal_assistant.websearch import (
-    WEB_FETCH_TOOL,
-    WEB_SEARCH_TOOL,
-    parse_json_array,
-    run_search,
-)
+from personal_assistant.websearch import WEB_FETCH_TOOL, WEB_SEARCH_TOOL, run_search_json
 
 logger = logging.getLogger(__name__)
 
@@ -60,12 +55,11 @@ def find_openings(company_name: str, profile: Profile, careers_url: str = "") ->
         careers_hint=careers_hint,
     )
 
-    text = run_search(
+    rows = run_search_json(
         prompt,
         tools=[WEB_SEARCH_TOOL, WEB_FETCH_TOOL],
         model=settings.research_model,
     )
-    rows = parse_json_array(text)
 
     openings: list[Opening] = []
     seen_urls: set[str] = set()

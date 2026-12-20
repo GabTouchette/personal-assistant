@@ -1,0 +1,212 @@
+{
+  "updated_at": "2026-12-20",
+  "schema_version": 5,
+  "companies": [
+    {
+      "id": "smile-digital-health",
+      "name": "Smile Digital Health",
+      "status": "",
+      "source": "listing",
+      "description": "Health-data platform company behind a leading FHIR/HL7 clinical data repository and integration engine. Powers interoperability, data quality, and clinical decision support for large health systems and payers. Fully distributed, remote across Canada.",
+      "why_fit": "FHIR-based clinical data is a direct match to your medical-imaging / FHIR strength, and it's fully remote in Canada.",
+      "website": "https://www.smiledigitalhealth.com",
+      "linkedin": "https://www.linkedin.com/company/smile-digital-health",
+      "careers_url": "https://jobs.lever.co/smiledigitalhealth",
+      "location": "Remote (Canada) / Toronto",
+      "domain": "Health data platform (FHIR)",
+      "openings": [
+        {
+          "title": "Senior Full Stack Developer (Remote Canada)",
+          "url": "https://jobs.lever.co/smiledigitalhealth",
+          "description": "Build Java/Spring Boot backend services and Spark/Databricks data pipelines plus Angular frontends for FHIR-based clinical quality measurement. Stack: TypeScript, React/Angular, Java, Kubernetes, PostgreSQL, Kafka.",
+          "note": "Senior title — fine, but note the YOE stretch.",
+          "found_at": "2026-12-20"
+        }
+      ],
+      "people": [],
+      "notes": "Your pick — good find.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "medfar",
+      "name": "MEDFAR Clinical Solutions",
+      "status": "",
+      "source": "listing",
+      "description": "Montreal health-tech scale-up (~175 people, founded 2010) behind MYLE, a cloud EMR used across Quebec clinics. Regulated SaaS with HL7/FHIR integrations; mission to cut clinician admin burden.",
+      "why_fit": "Montreal EMR/SaaS, regulated health software — and it has Mobile and Intermediate roles that fit your level, not just senior ones.",
+      "website": "https://www.medfarsolutions.com",
+      "linkedin": "https://www.linkedin.com/company/medfar",
+      "careers_url": "https://careers.smartrecruiters.com/Medfar",
+      "location": "Montreal (hybrid, Quebec residency)",
+      "domain": "Health tech / EMR",
+      "openings": [
+        {
+          "title": "Mobile Software Developer (SaaS Healthcare)",
+          "url": "https://careers.smartrecruiters.com/Medfar",
+          "description": "Build and ship features for MEDFAR's mobile platform — strong fit for your Flutter / cross-platform background.",
+          "note": "Mobile + appropriate level — your best target here.",
+          "found_at": "2026-12-20"
+        },
+        {
+          "title": "Intermediate Full-Stack Software Developer",
+          "url": "https://careers.smartrecruiters.com/Medfar",
+          "description": "Build and deploy features across the MYLE EMR web stack, working with clinical stakeholders and HL7/FHIR integrations.",
+          "note": "Mid-level — the sweet spot for your YOE.",
+          "found_at": "2026-12-20"
+        },
+        {
+          "title": "Senior AI Full Stack Developer (Healthcare SaaS)",
+          "url": "https://careers.smartrecruiters.com/Medfar",
+          "description": "Full-stack work on MEDFAR's AI platform layer for the EMR.",
+          "note": "Senior — reach role; don't over-index.",
+          "found_at": "2026-12-20"
+        }
+      ],
+      "people": [],
+      "notes": "Target the Mobile / Intermediate roles, not the Senior AI one — claiming 5+ yrs is a stretch.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "medme-health",
+      "name": "MedMe Health",
+      "status": "",
+      "source": "listing",
+      "description": "YC-backed (W21) Toronto health-tech, ~60 people, building Canada's leading cloud platform for pharmacy clinical services — vaccines, consults, virtual care. Remote-first.",
+      "why_fit": "YC-backed pharmacy health-tech, cloud clinical platform, fully remote.",
+      "website": "https://www.medmehealth.com",
+      "linkedin": "https://www.linkedin.com/company/medme-health",
+      "careers_url": "https://medmehealth.recruitee.com",
+      "location": "Remote / Toronto",
+      "domain": "Pharmacy health tech",
+      "openings": [
+        {
+          "title": "Sr. Full Stack Software Engineer (Backend - AI products)",
+          "url": "https://medmehealth.recruitee.com/o/sr-full-stack-software-engineer-backend-ai-products",
+          "description": "Backend-leaning full-stack on AI product features for the pharmacy platform. Remote, Canada.",
+          "note": "Wants 6+ yrs — a stretch. Watch for an intermediate opening.",
+          "found_at": "2026-12-20"
+        }
+      ],
+      "people": [],
+      "notes": "Earlier link was a dead aggregator repost; real careers page is Recruitee. Only a senior (6+ yr) role right now — good company, role fit is low until they post something junior.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "metaoptima",
+      "name": "MetaOptima (DermEngine)",
+      "status": "",
+      "source": "signal",
+      "description": "Vancouver medical-imaging company behind DermEngine, an intelligent dermatology platform for skin imaging, documentation, and AI-assisted diagnosis (skin cancer). Offices in Vancouver, Sydney, Boston.",
+      "why_fit": "AI dermatology imaging — the closest adjacent to your ocular-imaging background without being ocular. Medical imaging + AI + regulated.",
+      "website": "https://www.metaoptima.com",
+      "linkedin": "https://www.linkedin.com/company/metaoptima-technology-inc",
+      "careers_url": "https://www.metaoptima.com/careers",
+      "location": "Vancouver (remote options)",
+      "domain": "AI dermatology imaging",
+      "openings": [],
+      "people": [],
+      "notes": "Fresh signal — not yet checked. No live role confirmed yet, so role fit is unrated.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "eli-health",
+      "name": "Eli Health",
+      "status": "",
+      "source": "signal",
+      "description": "Montreal deep-tech (Series A, ~$20M total) building Hormometer — an at-home saliva-based hormone-monitoring device that delivers lab-grade results to a mobile app. Hardware + app + biochemistry.",
+      "why_fit": "Device + mobile app in a recently funded Montreal deep-tech company — matches your hardware-adjacent, mobile, regulated profile.",
+      "website": "https://eli.health",
+      "linkedin": "https://ca.linkedin.com/company/elihealth",
+      "careers_url": "https://jobs.ashbyhq.com/eli",
+      "location": "Montreal (in-person + remote)",
+      "domain": "Health hardware + app (deep tech)",
+      "openings": [
+        {
+          "title": "Senior Software Developer",
+          "url": "https://jobs.ashbyhq.com/eli",
+          "description": "Device-connected app / platform work. Seen on Wellfound — verify stack and level on deep-dive.",
+          "note": "Verify level before pursuing.",
+          "found_at": "2026-12-20"
+        }
+      ],
+      "people": [],
+      "notes": "Fresh signal — not yet checked. Montreal, recently funded, device + app. Role level needs verifying.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "axya",
+      "name": "Axya",
+      "status": "",
+      "source": "signal",
+      "description": "Montreal (~40 people) AI procurement SaaS for manufacturing — unifies RFQ, order management, and supplier communication in one workflow. ~$17M Series A. Remote-friendly.",
+      "why_fit": "Non-health innovation pick — recently funded AI SaaS, Montreal, full-stack role. Broadens you beyond health.",
+      "website": "https://axya.co",
+      "linkedin": "https://www.linkedin.com/company/axya",
+      "careers_url": "https://axya.co",
+      "location": "Montreal (remote)",
+      "domain": "AI procurement SaaS",
+      "openings": [
+        {
+          "title": "Full Stack Developer",
+          "url": "https://axya.co",
+          "description": "Full-stack work on the procurement platform (RFQ / orders / supplier comms).",
+          "note": "Seen Sept 2026; careers path 404'd — verify it's still open.",
+          "found_at": "2026-12-20"
+        }
+      ],
+      "people": [],
+      "notes": "Fresh signal — not yet checked. Broadens beyond health.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "thorasys",
+      "name": "THORASYS Thoracic Medical Systems",
+      "status": "",
+      "source": "listing",
+      "description": "Montreal medical-device company (Mile-Ex) building advanced pulmonary-function diagnostic devices (oscillometry) for asthma and COPD. Regulated hardware + software.",
+      "why_fit": "Montreal medical-device company — regulated domain you know, but current openings don't match your stack.",
+      "website": "https://www.thorasys.com",
+      "linkedin": "https://www.linkedin.com/company/thorasys",
+      "careers_url": "https://ca.indeed.com/cmp/Thorasys-Thoracic-Medical-Systems-Inc.",
+      "location": "Montreal",
+      "domain": "Medical devices (respiratory)",
+      "openings": [],
+      "people": [],
+      "notes": "Low priority — current roles (Senior ML, Mechanical, Firmware, Tester) aren't a full-stack/Flutter match. Keep on radar for future web/mobile openings.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "hypertension-ai",
+      "name": "Hypertension AI (unverified)",
+      "status": "",
+      "source": "signal",
+      "description": "Reported Montreal cardiovascular digital-health company with a large 2026 raise, per a funding aggregator. Company name and existence NOT yet confirmed.",
+      "why_fit": "Reported Montreal digital-health raise — would fit if real.",
+      "website": "",
+      "linkedin": "",
+      "careers_url": "",
+      "location": "Montreal (reported)",
+      "domain": "Digital health (cardiovascular)",
+      "openings": [],
+      "people": [],
+      "notes": "UNVERIFIED lead — confirm the company exists and its real name before pursuing. No official URL found yet.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    }
+  ]
+}

@@ -15,6 +15,7 @@ from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
+from urllib.parse import quote_plus
 
 from personal_assistant.config import settings
 
@@ -22,6 +23,10 @@ logger = logging.getLogger(__name__)
 
 _SEP = "=" * 64
 _DIV = "-" * 64
+
+
+def _linkedin_company_url(name: str) -> str:
+    return "https://www.linkedin.com/search/results/companies/?keywords=" + quote_plus(name or "")
 
 
 def _salary(job) -> str:
@@ -59,8 +64,13 @@ def _format_opening(n: int, item: dict) -> str:
         _SEP,
         f"Location: {job.location or 'N/A'} ({remote})",
         f"Salary:   {_salary(job)}",
-        f"Link:     {job.job_url or 'N/A'}",
+        f"Posting:  {job.job_url or 'N/A'}",
     ]
+    if item.get("company_website"):
+        blocks.append(f"Website:  {item['company_website']}")
+    blocks.append(f"LinkedIn: {_linkedin_company_url(job.company)}")
+    if item.get("careers_url"):
+        blocks.append(f"Careers:  {item['careers_url']}")
     if job.summary:
         blocks.append(f"Summary:  {job.summary}")
     if item.get("cover_email"):
@@ -85,6 +95,7 @@ def _format_watch(n: int, item: dict) -> str:
         blocks.append(meta)
     if company.website:
         blocks.append(f"Website:  {company.website}")
+    blocks.append(f"LinkedIn: {_linkedin_company_url(company.name)}")
     if company.careers_url:
         blocks.append(f"Careers:  {company.careers_url}")
     if item.get("why_fit"):

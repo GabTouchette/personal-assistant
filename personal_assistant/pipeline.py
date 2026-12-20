@@ -133,6 +133,7 @@ def run_digest() -> None:
         people = _people_for(job.company, job.title, lang, "application")
         opening_items.append({
             "job": job, "pdf_path": pdf_path, "cover_email": cover_email, "people": people,
+            "company_website": company.website, "careers_url": company.careers_url,
         })
         processed_job_ids.append(job.id)
 

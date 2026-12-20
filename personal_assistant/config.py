@@ -11,9 +11,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     # ── Anthropic ──────────────────────────────────────────────────────────────
     anthropic_api_key: str = ""
-    cv_model: str = "claude-opus-4-8"        # CV tailoring + cover email
-    research_model: str = "claude-opus-4-8"  # people research (web search)
-    outreach_model: str = "claude-opus-4-8"  # connection notes + cold emails
+    cv_model: str = "claude-opus-4-8"        # CV tailoring + cover email (quality matters)
+    research_model: str = "claude-sonnet-5"  # discovery / openings / people (web search — fast)
+    outreach_model: str = "claude-sonnet-5"  # connection notes + cold emails
     scoring_model: str = "claude-haiku-4-5"  # cheap borderline-job classifier
 
     # ── Email (Gmail SMTP) ─────────────────────────────────────────────────────
@@ -39,8 +39,9 @@ class Settings(BaseSettings):
     # Company-first discovery caps (keep the search curated and cheap)
     max_discovered_per_run: int = 8        # new companies Claude may discover per run
     max_opening_checks_per_run: int = 12   # companies checked for openings per run
-    max_watch_per_run: int = 5             # no-opening companies enriched per run
-    top_n: int = 5                         # openings fully packaged (CV + outreach) per run
+    # 50/50 digest split: equal ceilings for companies WITH vs WITHOUT a listing.
+    top_n: int = 5                         # companies WITH an opening (CV + outreach)
+    max_watch_per_run: int = 5             # companies WITHOUT an opening (watch + speculative)
     max_people_per_job: int = 3            # key people researched per job/company
 
     # ── Paths ──────────────────────────────────────────────────────────────────

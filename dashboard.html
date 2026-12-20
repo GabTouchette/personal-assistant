@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Search — Board</title>
+<style>
+  :root{
+    --bg:#0f1117;--bg2:#1a1d27;--bg3:#242834;--border:#2e3345;
+    --text:#e1e4ed;--text2:#9aa3b2;--accent:#3b82f6;--green:#10b981;
+    --yellow:#f59e0b;--red:#ef4444;--purple:#8b5cf6;--cyan:#06b6d4;
+    --orange:#f97316;--radius:8px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;}
+  a{color:var(--accent);text-decoration:none;} a:hover{text-decoration:underline;}
+
+  .navbar{display:flex;gap:14px;padding:10px 20px;background:var(--bg2);border-bottom:1px solid var(--border);align-items:center;height:54px;flex-shrink:0;}
+  .navbar h1{font-size:16px;font-weight:700;margin-right:6px;white-space:nowrap;}
+  .nav-stats{display:flex;gap:18px;}
+  .nav-stat{text-align:center;} .nav-stat-val{font-size:18px;font-weight:700;} .nav-stat-lbl{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;}
+  .nav-search{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 12px;margin-left:auto;flex:1 1 160px;min-width:120px;max-width:250px;}
+  .nav-search svg{width:15px;height:15px;color:var(--text2);flex-shrink:0;}
+  .nav-search input{flex:1;background:none;border:none;color:var(--text);font-size:13px;outline:none;}
+  .nav-btn{padding:6px 12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;}
+  .nav-btn:hover{border-color:var(--accent);} .nav-btn:disabled{opacity:.4;cursor:default;}
+  .dirty-dot{width:8px;height:8px;border-radius:50%;background:var(--yellow);display:none;} .dirty .dirty-dot{display:inline-block;}
+  .nav-updated{font-size:11px;color:var(--text2);}
+
+  .board{display:flex;gap:12px;padding:14px;height:calc(100vh - 54px);overflow-x:auto;align-items:flex-start;}
+  .col{background:var(--bg2);border:1px solid var(--border);border-radius:10px;width:300px;min-width:300px;max-height:100%;display:flex;flex-direction:column;}
+  .col-hd{padding:11px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);flex-shrink:0;}
+  .col-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .col-title{font-size:13px;font-weight:700;}
+  .col-count{margin-left:auto;font-size:12px;color:var(--text2);background:var(--bg3);padding:1px 9px;border-radius:10px;font-weight:600;}
+  .col-body{padding:8px;overflow-y:auto;flex:1;min-height:70px;}
+  .col-body.drop{background:rgba(59,130,246,.07);box-shadow:inset 0 0 0 2px var(--accent);border-radius:6px;}
+  .col-empty{text-align:center;color:var(--text2);font-size:12px;padding:18px 8px;font-style:italic;}
+
+  .kcard{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:11px 12px;margin-bottom:8px;cursor:pointer;transition:border-color .12s;}
+  .kcard:hover{border-color:var(--accent);}
+  .kcard.dragging{opacity:.5;}
+  .kcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .kcard-hd{display:flex;align-items:center;gap:7px;margin-bottom:4px;}
+  .kcard-srcdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+  .kcard-name{font-size:13.5px;font-weight:600;line-height:1.3;}
+  .kcard-role{font-size:12px;color:var(--text);margin-bottom:3px;}
+  .kcard-role.none{color:var(--text2);font-style:italic;}
+  .kcard-sub{font-size:11px;color:var(--text2);margin-bottom:7px;}
+  .kcard-note{font-size:11px;color:var(--yellow);margin-bottom:7px;display:flex;align-items:center;gap:5px;}
+  .kcard-acts{display:flex;gap:6px;}
+  .qbtn{flex:1;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:transparent;font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);}
+  .qbtn.keep:hover{border-color:var(--green);color:var(--green);background:rgba(16,185,129,.08);}
+  .qbtn.discard:hover{border-color:var(--red);color:var(--red);background:rgba(239,68,68,.08);}
+  .qbtn.restore:hover{border-color:var(--accent);color:var(--accent);background:rgba(59,130,246,.08);}
+
+  /* Drawer */
+  .drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:none;} .drawer-overlay.open{display:block;}
+  .drawer{position:fixed;top:0;right:0;height:100vh;width:460px;max-width:94vw;background:var(--bg2);border-left:1px solid var(--border);transform:translateX(100%);transition:transform .2s ease;z-index:50;display:flex;flex-direction:column;}
+  .drawer.open{transform:none;}
+  .drawer-hd{padding:18px 22px;border-bottom:1px solid var(--border);flex-shrink:0;position:relative;}
+  .drawer-close{position:absolute;top:16px;right:18px;background:none;border:none;color:var(--text2);font-size:22px;cursor:pointer;line-height:1;}
+  .drawer-close:hover{color:var(--text);}
+  .drawer-body{padding:20px 22px;overflow-y:auto;flex:1;}
+  .d-title{font-size:21px;font-weight:700;margin-bottom:4px;padding-right:28px;}
+  .d-meta{font-size:13px;color:var(--text2);margin-bottom:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .src-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;text-transform:uppercase;letter-spacing:.3px;}
+  .d-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+  .action-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;border:none;text-decoration:none;color:#fff;}
+  .action-btn:hover{opacity:.88;text-decoration:none;}
+  .btn-web{background:var(--accent);} .btn-job{background:var(--green);} .btn-lk{background:#0a66c2;}
+  .btn-disabled{background:var(--bg3);color:var(--text2);pointer-events:none;}
+
+  .status-chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;text-transform:uppercase;letter-spacing:.3px;}
+  .notes-ta{width:100%;min-height:120px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);padding:11px 13px;font-size:13.5px;font-family:inherit;line-height:1.55;resize:vertical;}
+  .notes-ta::placeholder{color:var(--text2);}
+  .notes-ta:focus{outline:none;border-color:var(--accent);}
+  .notes-hint{font-size:11.5px;color:var(--text2);margin-top:6px;}
+
+  .d-section{margin-bottom:24px;}
+  .d-h{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text2);margin-bottom:11px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+  .d-desc{font-size:14px;line-height:1.65;margin-bottom:12px;}
+  .d-why{font-size:13px;line-height:1.6;color:var(--cyan);background:rgba(6,182,212,.07);border-left:3px solid var(--cyan);border-radius:4px;padding:10px 13px;}
+  .role{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:13px 15px;margin-bottom:11px;}
+  .role-title{font-size:14.5px;font-weight:600;margin-bottom:6px;}
+  .role-desc{font-size:13px;line-height:1.55;margin-bottom:8px;}
+  .role-note{font-size:12px;line-height:1.5;color:var(--yellow);}
+  .role-apply{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:6px 12px;background:var(--green);color:#fff;border-radius:6px;font-size:12.5px;font-weight:600;}
+  .role-apply:hover{opacity:.88;text-decoration:none;}
+  .person-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;}
+  .person-av{width:34px;height:34px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;}
+  .person-name{font-size:13.5px;font-weight:600;} .person-title{font-size:12px;color:var(--text2);} .person-why{font-size:12px;color:var(--text2);line-height:1.45;margin-top:3px;}
+  .d-notes{font-size:13px;line-height:1.6;color:var(--yellow);background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.22);border-radius:var(--radius);padding:11px 13px;}
+  .empty-mini{font-size:13px;color:var(--text2);font-style:italic;}
+
+  .d-move{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;}
+  .mv-btn{padding:7px 13px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;}
+  .mv-btn:hover{border-color:var(--accent);}
+  .mv-fwd{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .mv-fwd:hover{opacity:.9;}
+  .mv-discard{color:var(--text2);}
+  .mv-discard:hover{border-color:var(--red);color:var(--red);}
+  .mv-restore:hover{border-color:var(--accent);color:var(--accent);}
+
+  .qbtn:focus-visible,.mv-btn:focus-visible,.nav-btn:focus-visible,.action-btn:focus-visible,.drawer-close:focus-visible,.notes-ta:focus-visible,.nav-search input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  ::selection{background:rgba(59,130,246,.35);}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
+  @media(max-width:760px){.nav-stats{display:none;} .nav-updated{display:none;} .navbar{gap:8px;padding:10px 12px;} .navbar h1{margin-right:0;font-size:14px;} .nav-search{min-width:70px;max-width:150px;} .nav-btn{flex-shrink:0;}}
+
+  ::-webkit-scrollbar{width:7px;height:7px;} ::-webkit-scrollbar-track{background:transparent;} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<div class="navbar" id="navbar">
+  <h1>&#128188; Job Search</h1>
+  <div class="nav-stats" id="nav-stats"></div>
+  <div class="nav-search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="search" aria-label="Search companies" placeholder="Search&hellip;" oninput="renderBoard()">
+  </div>
+  <span class="dirty-dot" title="Unsaved edits"></span>
+  <button class="nav-btn" id="btn-export" onclick="exportTracker()" disabled>&#11015; Export</button>
+  <button class="nav-btn" id="btn-copy" onclick="copyTracker()" disabled>Copy JSON</button>
+  <span class="nav-updated" id="nav-updated"></span>
+</div>
+
+<div class="board" id="board"></div>
+
+<div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-hd" id="drawer-hd"></div>
+  <div class="drawer-body" id="drawer-body"></div>
+</div>
+
+<script>
+/* ===== DATA (regenerated from tracker.json each run) ===== */
+var DATA = /*__TRACKER__*/{
+  "updated_at": "2026-12-20",
+  "schema_version": 5,
+  "companies": [
+    {
+      "id": "smile-digital-health",
+      "name": "Smile Digital Health",
+      "status": "",
+      "source": "listing",
+      "description": "Health-data platform company behind a leading FHIR/HL7 clinical data repository and integration engine. Powers interoperability, data quality, and clinical decision support for large health systems and payers. Fully distributed, remote across Canada.",
+      "why_fit": "FHIR-based clinical data is a direct match to your medical-imaging / FHIR strength, and it's fully remote in Canada.",
+      "website": "https://www.smiledigitalhealth.com",
+      "linkedin": "https://www.linkedin.com/company/smile-digital-health",
+      "careers_url": "https://jobs.lever.co/smiledigitalhealth",
+      "location": "Remote (Canada) / Toronto",
+      "domain": "Health data platform (FHIR)",
+      "openings": [
+        {
+          "title": "Senior Full Stack Developer (Remote Canada)",
+          "url": "https://jobs.lever.co/smiledigitalhealth",
+          "description": "Build Java/Spring Boot backend services and Spark/Databricks data pipelines plus Angular frontends for FHIR-based clinical quality measurement. Stack: TypeScript, React/Angular, Java, Kubernetes, PostgreSQL, Kafka.",
+          "note": "Senior title — fine, but note the YOE stretch.",
+          "found_at": "2026-12-20"
+        }
+      ],
+      "people": [],
+      "notes": "Your pick — good find.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "medfar",
+      "name": "MEDFAR Clinical Solutions",
+      "status": "",
+      "source": "listing",
+      "description": "Montreal health-tech scale-up (~175 people, founded 2010) behind MYLE, a cloud EMR used across Quebec clinics. Regulated SaaS with HL7/FHIR integrations; mission to cut clinician admin burden.",
+      "why_fit": "Montreal EMR/SaaS, regulated health software — and it has Mobile and Intermediate roles that fit your level, not just senior ones.",
+      "website": "https://www.medfarsolutions.com",
+      "linkedin": "https://www.linkedin.com/company/medfar",
+      "careers_url": "https://careers.smartrecruiters.com/Medfar",
+      "location": "Montreal (hybrid, Quebec residency)",
+      "domain": "Health tech / EMR",
+      "openings": [
+        {
+          "title": "Mobile Software Developer (SaaS Healthcare)",
+          "url": "https://careers.smartrecruiters.com/Medfar",
+          "description": "Build and ship features for MEDFAR's mobile platform — strong fit for your Flutter / cross-platform background.",
+          "note": "Mobile + appropriate level — your best target here.",
+          "found_at": "2026-12-20"
+        },
+        {
+          "title": "Intermediate Full-Stack Software Developer",
+          "url": "https://careers.smartrecruiters.com/Medfar",
+          "description": "Build and deploy features across the MYLE EMR web stack, working with clinical stakeholders and HL7/FHIR integrations.",
+          "note": "Mid-level — the sweet spot for your YOE.",
+          "found_at": "2026-12-20"
+        },
+        {
+          "title": "Senior AI Full Stack Developer (Healthcare SaaS)",
+          "url": "https://careers.smartrecruiters.com/Medfar",
+          "description": "Full-stack work on MEDFAR's AI platform layer for the EMR.",
+          "note": "Senior — reach role; don't over-index.",
+          "found_at": "2026-12-20"
+        }
+      ],
+      "people": [],
+      "notes": "Target the Mobile / Intermediate roles, not the Senior AI one — claiming 5+ yrs is a stretch.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "medme-health",
+      "name": "MedMe Health",
+      "status": "",
+      "source": "listing",
+      "description": "YC-backed (W21) Toronto health-tech, ~60 people, building Canada's leading cloud platform for pharmacy clinical services — vaccines, consults, virtual care. Remote-first.",
+      "why_fit": "YC-backed pharmacy health-tech, cloud clinical platform, fully remote.",
+      "website": "https://www.medmehealth.com",
+      "linkedin": "https://www.linkedin.com/company/medme-health",
+      "careers_url": "https://medmehealth.recruitee.com",
+      "location": "Remote / Toronto",
+      "domain": "Pharmacy health tech",
+      "openings": [
+        {
+          "title": "Sr. Full Stack Software Engineer (Backend - AI products)",
+          "url": "https://medmehealth.recruitee.com/o/sr-full-stack-software-engineer-backend-ai-products",
+          "description": "Backend-leaning full-stack on AI product features for the pharmacy platform. Remote, Canada.",
+          "note": "Wants 6+ yrs — a stretch. Watch for an intermediate opening.",
+          "found_at": "2026-12-20"
+        }
+      ],
+      "people": [],
+      "notes": "Earlier link was a dead aggregator repost; real careers page is Recruitee. Only a senior (6+ yr) role right now — good company, role fit is low until they post something junior.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "metaoptima",
+      "name": "MetaOptima (DermEngine)",
+      "status": "",
+      "source": "signal",
+      "description": "Vancouver medical-imaging company behind DermEngine, an intelligent dermatology platform for skin imaging, documentation, and AI-assisted diagnosis (skin cancer). Offices in Vancouver, Sydney, Boston.",
+      "why_fit": "AI dermatology imaging — the closest adjacent to your ocular-imaging background without being ocular. Medical imaging + AI + regulated.",
+      "website": "https://www.metaoptima.com",
+      "linkedin": "https://www.linkedin.com/company/metaoptima-technology-inc",
+      "careers_url": "https://www.metaoptima.com/careers",
+      "location": "Vancouver (remote options)",
+      "domain": "AI dermatology imaging",
+      "openings": [],
+      "people": [],
+      "notes": "Fresh signal — not yet checked. No live role confirmed yet, so role fit is unrated.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "eli-health",
+      "name": "Eli Health",
+      "status": "",
+      "source": "signal",
+      "description": "Montreal deep-tech (Series A, ~$20M total) building Hormometer — an at-home saliva-based hormone-monitoring device that delivers lab-grade results to a mobile app. Hardware + app + biochemistry.",
+      "why_fit": "Device + mobile app in a recently funded Montreal deep-tech company — matches your hardware-adjacent, mobile, regulated profile.",
+      "website": "https://eli.health",
+      "linkedin": "https://ca.linkedin.com/company/elihealth",
+      "careers_url": "https://jobs.ashbyhq.com/eli",
+      "location": "Montreal (in-person + remote)",
+      "domain": "Health hardware + app (deep tech)",
+      "openings": [
+        {
+          "title": "Senior Software Developer",
+          "url": "https://jobs.ashbyhq.com/eli",
+          "description": "Device-connected app / platform work. Seen on Wellfound — verify stack and level on deep-dive.",
+          "note": "Verify level before pursuing.",
+          "found_at": "2026-12-20"
+        }
+      ],
+      "people": [],
+      "notes": "Fresh signal — not yet checked. Montreal, recently funded, device + app. Role level needs verifying.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "axya",
+      "name": "Axya",
+      "status": "",
+      "source": "signal",
+      "description": "Montreal (~40 people) AI procurement SaaS for manufacturing — unifies RFQ, order management, and supplier communication in one workflow. ~$17M Series A. Remote-friendly.",
+      "why_fit": "Non-health innovation pick — recently funded AI SaaS, Montreal, full-stack role. Broadens you beyond health.",
+      "website": "https://axya.co",
+      "linkedin": "https://www.linkedin.com/company/axya",
+      "careers_url": "https://axya.co",
+      "location": "Montreal (remote)",
+      "domain": "AI procurement SaaS",
+      "openings": [
+        {
+          "title": "Full Stack Developer",
+          "url": "https://axya.co",
+          "description": "Full-stack work on the procurement platform (RFQ / orders / supplier comms).",
+          "note": "Seen Sept 2026; careers path 404'd — verify it's still open.",
+          "found_at": "2026-12-20"
+        }
+      ],
+      "people": [],
+      "notes": "Fresh signal — not yet checked. Broadens beyond health.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "thorasys",
+      "name": "THORASYS Thoracic Medical Systems",
+      "status": "",
+      "source": "listing",
+      "description": "Montreal medical-device company (Mile-Ex) building advanced pulmonary-function diagnostic devices (oscillometry) for asthma and COPD. Regulated hardware + software.",
+      "why_fit": "Montreal medical-device company — regulated domain you know, but current openings don't match your stack.",
+      "website": "https://www.thorasys.com",
+      "linkedin": "https://www.linkedin.com/company/thorasys",
+      "careers_url": "https://ca.indeed.com/cmp/Thorasys-Thoracic-Medical-Systems-Inc.",
+      "location": "Montreal",
+      "domain": "Medical devices (respiratory)",
+      "openings": [],
+      "people": [],
+      "notes": "Low priority — current roles (Senior ML, Mechanical, Firmware, Tester) aren't a full-stack/Flutter match. Keep on radar for future web/mobile openings.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    },
+    {
+      "id": "hypertension-ai",
+      "name": "Hypertension AI (unverified)",
+      "status": "",
+      "source": "signal",
+      "description": "Reported Montreal cardiovascular digital-health company with a large 2026 raise, per a funding aggregator. Company name and existence NOT yet confirmed.",
+      "why_fit": "Reported Montreal digital-health raise — would fit if real.",
+      "website": "",
+      "linkedin": "",
+      "careers_url": "",
+      "location": "Montreal (reported)",
+      "domain": "Digital health (cardiovascular)",
+      "openings": [],
+      "people": [],
+      "notes": "UNVERIFIED lead — confirm the company exists and its real name before pursuing. No official URL found yet.",
+      "first_seen": "2026-12-20",
+      "last_touched": "2026-12-20",
+      "user_notes": ""
+    }
+  ]
+}/*__END__*/;
+
+var COLUMNS=[
+  {key:'',            label:'Inbox',        color:'var(--text2)'},
+  {key:'kept',        label:'Kept',         color:'var(--accent)'},
+  {key:'applied',     label:'Applied',      color:'var(--purple)'},
+  {key:'interviewing',label:'Interviewing', color:'var(--green)'},
+  {key:'offer',       label:'Offer',        color:'var(--orange)'},
+  {key:'discarded',   label:'Discarded',    color:'var(--red)'}
+];
+var STATUS_LABEL={'':'Inbox',kept:'Kept',applied:'Applied',interviewing:'Interviewing',offer:'Offer',discarded:'Discarded'};
+var SRC_COLOR={listing:'var(--cyan)',signal:'var(--purple)',knowledge:'var(--yellow)'};
+var OVR_KEY='jobsearch_overrides_v2';
+
+var activeId=null,dirty=false,dragId=null;
+var overrides=loadOverrides();
+applyOverrides();
+
+function loadOverrides(){try{return JSON.parse(localStorage.getItem(OVR_KEY)||'{}');}catch(e){return {};}}
+function saveOverrides(){localStorage.setItem(OVR_KEY,JSON.stringify(overrides));}
+function applyOverrides(){
+  (DATA.companies||[]).forEach(function(c){
+    var o=overrides[c.id];if(!o)return;
+    if('status' in o)c.status=o.status;
+    if('user_notes' in o)c.user_notes=o.user_notes;
+  });
+  if(Object.keys(overrides).length)setDirty(true);
+}
+function setDirty(v){dirty=v;document.getElementById('navbar').classList.toggle('dirty',v);document.getElementById('btn-export').disabled=!v;document.getElementById('btn-copy').disabled=!v;}
+
+function esc(s){if(s==null)return'';var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+function initials(name){return (name||'?').split(/\s+/).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase();}
+function linkedinFallback(name){return 'https://www.linkedin.com/search/results/companies/?keywords='+encodeURIComponent(name);}
+function statusOf(c){return c.status||'';}
+function topRole(c){return (c.openings&&c.openings.length)?c.openings[0].title:null;}
+
+function renderNav(){
+  var c=DATA.companies||[],by={};COLUMNS.forEach(function(k){by[k.key]=0;});
+  c.forEach(function(x){by[statusOf(x)]=(by[statusOf(x)]||0)+1;});
+  document.getElementById('nav-stats').innerHTML=
+    stat(by[''],'Inbox','var(--text)')+stat(by['kept'],'Kept','var(--accent)')+
+    stat(by['applied'],'Applied','var(--purple)')+stat(by['offer'],'Offer','var(--orange)');
+  document.getElementById('nav-updated').textContent='updated '+(DATA.updated_at||'');
+}
+function stat(v,l,c){return '<div class="nav-stat"><div class="nav-stat-val" style="color:'+c+'">'+(v||0)+'</div><div class="nav-stat-lbl">'+l+'</div></div>';}
+
+function renderBoard(){
+  renderNav();
+  var q=(document.getElementById('search').value||'').toLowerCase();
+  var board=document.getElementById('board');board.innerHTML='';
+  COLUMNS.forEach(function(col){
+    var rows=(DATA.companies||[]).filter(function(c){
+      if(statusOf(c)!==col.key)return false;
+      if(q&&(c.name+' '+(c.domain||'')+' '+(topRole(c)||'')+' '+(c.why_fit||'')).toLowerCase().indexOf(q)===-1)return false;
+      return true;
+    });
+    var el=document.createElement('div');el.className='col';
+    el.innerHTML='<div class="col-hd"><span class="col-dot" style="background:'+col.color+'"></span><span class="col-title">'+col.label+'</span><span class="col-count">'+rows.length+'</span></div>'
+      +'<div class="col-body" data-status="'+col.key+'"></div>';
+    var body=el.querySelector('.col-body');
+    body.ondragover=function(e){e.preventDefault();body.classList.add('drop');};
+    body.ondragleave=function(){body.classList.remove('drop');};
+    body.ondrop=function(e){e.preventDefault();body.classList.remove('drop');if(dragId)setStatus(dragId,col.key);};
+    if(!rows.length)body.innerHTML='<div class="col-empty">&mdash;</div>';
+    else rows.forEach(function(c){body.appendChild(card(c,col.key));});
+    board.appendChild(el);
+  });
+}
+
+function card(c,colKey){
+  var d=document.createElement('div');
+  d.className='kcard';d.draggable=true;
+  d.setAttribute('role','button');d.tabIndex=0;d.setAttribute('aria-label',c.name+' — open details');
+  d.ondragstart=function(e){dragId=c.id;d.classList.add('dragging');e.dataTransfer.effectAllowed='move';};
+  d.ondragend=function(){dragId=null;d.classList.remove('dragging');};
+  d.onclick=function(){openDrawer(c.id);};
+  d.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openDrawer(c.id);}};
+  var role=topRole(c),more=(c.openings||[]).length-1,sc=SRC_COLOR[c.source]||'var(--border)';
+  var h='<div class="kcard-hd"><span class="kcard-srcdot" style="background:'+sc+'" title="source: '+esc(c.source||'')+'"></span><div class="kcard-name">'+esc(c.name)+'</div></div>';
+  h+=role?'<div class="kcard-role">'+esc(role)+(more>0?' <span style="color:var(--text2)">(+'+more+')</span>':'')+'</div>'
+        :'<div class="kcard-role none">No live role (watch)</div>';
+  h+='<div class="kcard-sub">'+esc(c.domain||'')+(c.location?' &middot; '+esc(c.location):'')+'</div>';
+  if((c.user_notes||'').trim())h+='<div class="kcard-note">&#9998; note</div>';
+  if(colKey==='')h+='<div class="kcard-acts"><button class="qbtn keep" onclick="quick(event,\''+c.id+'\',\'kept\')">&#10003; Keep</button><button class="qbtn discard" onclick="quick(event,\''+c.id+'\',\'discarded\')">&#10005; Discard</button></div>';
+  else if(colKey==='discarded')h+='<div class="kcard-acts"><button class="qbtn restore" onclick="quick(event,\''+c.id+'\',\'\')">&#8617; Restore to Inbox</button></div>';
+  d.innerHTML=h;
+  return d;
+}
+function quick(ev,id,status){ev.stopPropagation();setStatus(id,status);}
+
+function openDrawer(id){
+  activeId=id;
+  var c=(DATA.companies||[]).find(function(x){return x.id===id;});if(!c)return;
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawer-overlay').classList.add('open');
+
+  var scol=((COLUMNS.find(function(x){return x.key===statusOf(c);})||{}).color)||'var(--text2)';
+  document.getElementById('drawer-hd').innerHTML='<button class="drawer-close" onclick="closeDrawer()">&times;</button>'
+    +'<div class="d-title">'+esc(c.name)+'</div>'
+    +'<div class="d-meta">'
+    +'<span class="status-chip" style="background:'+scol+'22;color:'+scol+'">'+esc(STATUS_LABEL[statusOf(c)])+'</span>'
+    +'<span class="src-badge" style="background:'+(SRC_COLOR[c.source]||'var(--border)')+'22;color:'+(SRC_COLOR[c.source]||'var(--text2)')+'">'+esc(c.source||'')+'</span>'
+    +esc(c.domain||'')+(c.location?' &middot; '+esc(c.location):'')+'</div>';
+
+  var h='';
+  h+='<div class="d-actions">';
+  h+=c.website?'<a href="'+esc(c.website)+'" target="_blank" class="action-btn btn-web">&#127758; Website</a>':'<span class="action-btn btn-disabled">No website</span>';
+  var hasOpen=(c.openings||[]).length&&c.openings[0].url;
+  h+=hasOpen?'<a href="'+esc(c.openings[0].url)+'" target="_blank" class="action-btn btn-job">&#128188; View listing</a>':(c.careers_url?'<a href="'+esc(c.careers_url)+'" target="_blank" class="action-btn btn-job">&#128188; Careers</a>':'');
+  h+='<a href="'+esc(c.linkedin||linkedinFallback(c.name))+'" target="_blank" class="action-btn btn-lk">in LinkedIn</a>';
+  h+='</div>';
+
+  // Move controls — button-based, no drag needed
+  var order=['','kept','applied','interviewing','offer'],idx=order.indexOf(statusOf(c));
+  h+='<div class="d-move">';
+  if(statusOf(c)==='discarded'){
+    h+='<button class="mv-btn mv-restore" onclick="setStatus(\''+c.id+'\',\'\')">&#8617; Restore to Inbox</button>';
+  }else{
+    if(idx>0)h+='<button class="mv-btn" onclick="setStatus(\''+c.id+'\',\''+order[idx-1]+'\')">&#8592; '+esc(STATUS_LABEL[order[idx-1]])+'</button>';
+    if(idx>-1&&idx<order.length-1)h+='<button class="mv-btn mv-fwd" onclick="setStatus(\''+c.id+'\',\''+order[idx+1]+'\')">'+esc(STATUS_LABEL[order[idx+1]])+' &#8594;</button>';
+    h+='<button class="mv-btn mv-discard" onclick="setStatus(\''+c.id+'\',\'discarded\')">&#10005; Discard</button>';
+  }
+  h+='</div>';
+
+  h+='<div class="d-section"><div class="d-h">Your notes</div>'
+    +'<textarea class="notes-ta" aria-label="Your notes for '+esc(c.name)+'" oninput="setNotes(\''+c.id+'\',this.value)" onblur="renderBoard()" placeholder="Comments for round 2 — CV angle, who to contact, application prep, questions…">'+esc(c.user_notes||'')+'</textarea>'
+    +'<div class="notes-hint">Saved to this listing. I read these when we run round 2 (CV, people, application). Move the card with the buttons above, Keep/Discard, or by dragging.</div></div>';
+
+  h+='<div class="d-section"><div class="d-h">Company</div>';
+  h+=c.description?'<div class="d-desc">'+esc(c.description)+'</div>':'';
+  h+=c.why_fit?'<div class="d-why"><strong>Why it fits:</strong> '+esc(c.why_fit)+'</div>':'';
+  h+='</div>';
+
+  h+='<div class="d-section"><div class="d-h">Open roles ('+((c.openings||[]).length)+')</div>';
+  h+=(c.openings&&c.openings.length)?c.openings.map(function(o){
+    var r='<div class="role"><div class="role-title">'+esc(o.title)+'</div>';
+    r+=o.description?'<div class="role-desc">'+esc(o.description)+'</div>':'';
+    r+=o.note?'<div class="role-note">&#9888; '+esc(o.note)+'</div>':'';
+    r+=o.url?'<a href="'+esc(o.url)+'" target="_blank" class="role-apply">&#128279; View &amp; apply</a>':'';
+    return r+'</div>';
+  }).join(''):'<div class="empty-mini">No live roles found yet &mdash; this is a watch/prospect company.</div>';
+  h+='</div>';
+
+  h+='<div class="d-section"><div class="d-h">Key people ('+((c.people||[]).length)+')</div>';
+  h+=(c.people&&c.people.length)?c.people.map(function(p){
+    return '<div class="person-row"><div class="person-av">'+initials(p.name)+'</div><div><div class="person-name">'+(p.linkedin?'<a href="'+esc(p.linkedin)+'" target="_blank">'+esc(p.name)+'</a>':esc(p.name))+'</div><div class="person-title">'+esc(p.title||'')+'</div>'+(p.why?'<div class="person-why">'+esc(p.why)+'</div>':'')+'</div></div>';
+  }).join(''):'<div class="empty-mini">Not researched yet &mdash; keep this company and I\'ll find contacts.</div>';
+  h+='</div>';
+
+  if(c.notes)h+='<div class="d-section"><div class="d-h">Context (my notes)</div><div class="d-notes">'+esc(c.notes)+'</div></div>';
+  document.getElementById('drawer-body').innerHTML=h;
+}
+function closeDrawer(){activeId=null;document.getElementById('drawer').classList.remove('open');document.getElementById('drawer-overlay').classList.remove('open');}
+
+function setNotes(id,text){
+  var c=(DATA.companies||[]).find(function(x){return x.id===id;});if(!c)return;
+  c.user_notes=text;
+  overrides[id]=overrides[id]||{};overrides[id].user_notes=text;
+  saveOverrides();setDirty(true);
+  // no re-render while typing (keeps textarea focus); the card's note badge refreshes on blur
+}
+function setStatus(id,v){
+  var c=(DATA.companies||[]).find(function(x){return x.id===id;});if(!c)return;
+  c.status=v;
+  overrides[id]=overrides[id]||{};overrides[id].status=v;
+  saveOverrides();setDirty(true);renderBoard();
+  if(activeId===id&&document.getElementById('drawer').classList.contains('open'))openDrawer(id);
+}
+
+function buildExport(){return JSON.stringify({updated_at:DATA.updated_at,schema_version:DATA.schema_version,companies:DATA.companies},null,2);}
+function exportTracker(){var b=new Blob([buildExport()],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tracker.json';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);}
+function copyTracker(){navigator.clipboard.writeText(buildExport()).then(function(){var b=document.getElementById('btn-copy'),t=b.textContent;b.textContent='Copied ✓';setTimeout(function(){b.textContent=t;},1500);});}
+
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer();});
+renderBoard();
+</script>
+</body>
+</html>
